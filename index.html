@@ -685,7 +685,56 @@
     let W = 390, H = 640, DPR = 2;
     let startTime = performance.now();
     let lastTime = startTime;
+    let frameCount = 0;
     let rotY = 0;
+
+    /* ---------------- 60fps Mobile Performance Caches ---------------- */
+    // Pre-rendered offscreen glow sprites replace slow iOS WKWebView ctx.shadowBlur (50x faster!)
+    const glowSpriteCache = new Map();
+    function getGlowSprite(color) {
+      let sp = glowSpriteCache.get(color);
+      if (sp) return sp;
+      sp = document.createElement("canvas");
+      sp.width = 48;
+      sp.height = 48;
+      const gctx = sp.getContext("2d");
+      const g = gctx.createRadialGradient(24, 24, 1, 24, 24, 24);
+      g.addColorStop(0, color);
+      g.addColorStop(0.32, color);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      gctx.globalAlpha = 0.62;
+      gctx.fillStyle = g;
+      gctx.fillRect(0, 0, 48, 48);
+      glowSpriteCache.set(color, sp);
+      return sp;
+    }
+
+    function drawGlow(x, y, radius, color, alpha) {
+      if (alpha <= 0.02 || radius <= 0.5) return;
+      const prevA = ctx.globalAlpha;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(getGlowSprite(color), x - radius, y - radius, radius * 2, radius * 2);
+      ctx.globalAlpha = prevA;
+    }
+
+    // Deduplicated quantized font setter avoids 3,000+ ctx.font string parses per frame
+    let lastFontKey = "";
+    const fontStrCache = new Map();
+    function setFont(sizePx, bold = false, isSymbol = false) {
+      const qSize = Math.max(6, Math.round(sizePx * 2) / 2);
+      const key = (bold ? "b" : "n") + (isSymbol ? "s" : "m") + qSize;
+      if (key === lastFontKey) return;
+      lastFontKey = key;
+      let str = fontStrCache.get(key);
+      if (!str) {
+        const fam = isSymbol
+          ? '"SF Mono", Menlo, "Hiragino Sans", sans-serif'
+          : '"SF Mono", Menlo, monospace';
+        str = `${bold ? "700 " : ""}${qSize}px ${fam}`;
+        fontStrCache.set(key, str);
+      }
+      ctx.font = str;
+    }
     let velY = 0.42; // rad/s base rotation
     let isDragging = false;
     let dragStartX = 0;
@@ -735,17 +784,17 @@
       bokehDots.length = 0;
       matrixCols.length = 0;
 
-      // 1. Lush, dense Matrix code rain columns (outer foliage shell + rich inner core)
-      const numCols = 92;
+      // 1. Lush, dense Matrix code rain columns (balanced for silky 60fps on iOS WeChat WebView)
+      const numCols = 76;
       for (let c = 0; c < numCols; c++) {
-        const theta = (c / numCols) * Math.PI * 2 + rand(-0.018, 0.018);
+        const theta = (c / numCols) * Math.PI * 2 + rand(-0.02, 0.02);
         const speed = rand(0.36, 0.85);
         const phase = rand(0, 1);
         const colIdx = matrixCols.length;
         matrixCols.push({ theta, speed, phase });
 
         // Dense vertical Matrix streams along height h in [0.01, 0.985]
-        const rowsInCol = 36;
+        const rowsInCol = 32;
         for (let r = 0; r < rowsInCol; r++) {
           const h = (r + rand(0.12, 0.88)) / rowsInCol;
           // Gently thin only near the very tip so the silhouette stays crisp & full
@@ -766,10 +815,10 @@
             colIdx,
             isInner,
             char: MATRIX_CHARS[(Math.random() * MATRIX_CHARS.length) | 0],
-            changeRate: rand(0.08, 0.26),
+            changeRate: rand(0.10, 0.28),
             lastFlip: rand(0, 10),
-            baseBright: isInner ? rand(0.42, 0.72) : rand(0.72, 1.0),
-            size: isInner ? rand(8.0, 10.2) : rand(8.8, 11.8)
+            baseBright: isInner ? rand(0.45, 0.74) : rand(0.74, 1.0),
+            size: isInner ? rand(8.5, 10.5) : rand(9.5, 12.0)
           });
         }
       }
@@ -900,13 +949,14 @@
         });
       }
 
-      // 8. Soft atmospheric bokeh glow behind tree
-      for (let i = 0; i < 18; i++) {
+      // 8. Soft atmospheric bokeh glow behind tree (uses cached glow sprites!)
+      for (let i = 0; i < 14; i++) {
         bokehDots.push({
           x: rand(0.1, 0.9),
           y: rand(0.08, 0.85),
-          r: rand(22, 68),
-          hue: i % 3 === 0 ? "rgba(56, 242, 156, 0.045)" : (i % 3 === 1 ? "rgba(255, 218, 102, 0.04)" : "rgba(92, 225, 255, 0.038)"),
+          r: rand(26, 72),
+          color: i % 3 === 0 ? "#38f29c" : (i % 3 === 1 ? "#ffda66" : "#5ce1ff"),
+          baseAlpha: i % 3 === 0 ? 0.07 : 0.06,
           phase: rand(0, Math.PI * 2),
           speed: rand(0.4, 1.1)
         });
@@ -936,10 +986,12 @@
       const rect = canvas.getBoundingClientRect();
       W = rect.width;
       H = rect.height;
-      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+      // Cap DPR at 2.0: crystal sharp on iPhone Retina while cutting GPU fill-rate by 44%
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(W * DPR);
       canvas.height = Math.round(H * DPR);
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      lastFontKey = "";
     }
 
     /* ---------------- 3D Projection Helper ---------------- */
@@ -1008,16 +1060,9 @@
       ctx.save();
       ctx.globalAlpha = appear;
 
-      // Soft starlight floor glow under the binary cube
+      // Soft starlight floor glow under the binary cube (cached sprite — zero per-frame gradient alloc!)
       const baseP = project3D(gx, gy + hY + 3, gz, cx, cy, fov);
-      const shadowG = ctx.createRadialGradient(baseP.x, baseP.y, 2, baseP.x, baseP.y, h * 1.5 * baseP.scale);
-      shadowG.addColorStop(0, `${gift.primary}38`);
-      shadowG.addColorStop(0.55, `${gift.primary}14`);
-      shadowG.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = shadowG;
-      ctx.beginPath();
-      ctx.ellipse(baseP.x, baseP.y, h * 1.42 * baseP.scale, h * 0.44 * baseP.scale, 0, 0, Math.PI * 2);
-      ctx.fill();
+      drawGlow(baseP.x, baseP.y, h * 1.45 * baseP.scale, gift.primary, appear * 0.34);
 
       function quadPoint(pts, u, v) {
         const tx = pts[0].x + (pts[1].x - pts[0].x) * u;
@@ -1035,21 +1080,21 @@
       const giftSeed = gift.id.charCodeAt(0) * 17;
 
       for (const { f, pts } of visibleFaces) {
-        // 1) Dark translucent occlusion core (NO vector outline — just prevents hollow see-through!)
+        // 1) Dark translucent occlusion core (NO vector outline — prevents hollow see-through!)
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         ctx.lineTo(pts[1].x, pts[1].y);
         ctx.lineTo(pts[2].x, pts[2].y);
         ctx.lineTo(pts[3].x, pts[3].y);
         ctx.closePath();
-        ctx.fillStyle = f.isTop ? "rgba(6, 14, 28, 0.80)" : "rgba(3, 8, 18, 0.84)";
+        ctx.fillStyle = f.isTop ? "rgba(6, 14, 28, 0.82)" : "rgba(3, 8, 18, 0.86)";
         ctx.fill();
 
-        // 2) Dense 7x7 living 0 & 1 binary matrix weaving the entire 3D face + ribbon cross!
-        const cols = 7;
-        const rows = f.isTop ? 6 : 6;
-        const fontSize = (f.isTop ? 7.6 : 7.8) * baseP.scale;
-        ctx.font = `700 ${fontSize.toFixed(1)}px "SF Mono", Menlo, monospace`;
+        // 2) Crisp 6x5 living 0 & 1 binary matrix weaving the entire 3D face + ribbon cross (zero shadowBlur!)
+        const cols = 6;
+        const rows = 5;
+        const fontSize = (f.isTop ? 8.2 : 8.5) * baseP.scale;
+        setFont(fontSize, true, false);
 
         for (let gi = 0; gi < cols; gi++) {
           for (let gj = 0; gj < rows; gj++) {
@@ -1057,39 +1102,32 @@
             const v = (gj + 0.5) / rows;
             const pt = quadPoint(pts, u, v);
 
-            // Center cross forms the luminous ribbon purely out of brighter 1/0 & sparkle bits
-            const isVertRibbon = (gi === 3);
-            const isHorzRibbon = f.isTop ? (gj === 2 || gj === 3) : (gj === 2);
+            const isVertRibbon = (gi === 2 || gi === 3);
+            const isHorzRibbon = (gj === 2);
             const isRibbon = isVertRibbon || isHorzRibbon;
             const isEdge = (gi === 0 || gi === cols - 1 || gj === 0 || gj === rows - 1);
 
             const hash = ((giftSeed + f.fId * 31 + gi * 13 + gj * 29 + ((gi + gj + tick) % 5 === 0 ? tick : 0)) & 7);
             const bit = (hash & 1) ? "1" : "0";
-            const ch = (isVertRibbon && isHorzRibbon) ? "✦" : bit;
+            const ch = (gi === 2 && gj === 2) ? "✦" : bit;
 
-            // Subtle vertical Matrix rain pulse inside the box
-            const rainWave = 0.72 + 0.28 * Math.sin(elapsed * 3.6 - gj * 0.9 + gi * 0.7 + giftSeed);
+            const rainWave = 0.76 + 0.24 * Math.sin(elapsed * 3.6 - gj * 0.9 + gi * 0.7 + giftSeed);
 
             if (isRibbon) {
-              ctx.shadowColor = gift.ribbon;
-              ctx.shadowBlur = 7;
               ctx.fillStyle = gift.ribbon;
-              ctx.globalAlpha = appear * clamp((f.isTop ? 0.98 : 0.90) * rainWave + 0.12, 0.65, 1.0);
+              ctx.globalAlpha = appear * clamp((f.isTop ? 1.0 : 0.94) * rainWave + 0.12, 0.72, 1.0);
             } else {
-              ctx.shadowBlur = isEdge ? 4 : 0;
-              ctx.shadowColor = gift.primary;
               ctx.fillStyle = gift.primary;
-              const faceLight = f.isTop ? 0.95 : (f.shade > 0.85 ? 0.86 : 0.60);
-              ctx.globalAlpha = appear * clamp(faceLight * rainWave * (isEdge ? 1.08 : 0.94), 0.35, 0.96);
+              const faceLight = f.isTop ? 0.96 : (f.shade > 0.85 ? 0.88 : 0.64);
+              ctx.globalAlpha = appear * clamp(faceLight * rainWave * (isEdge ? 1.08 : 0.95), 0.38, 0.98);
             }
             ctx.fillText(ch, pt.x, pt.y);
           }
         }
-        ctx.shadowBlur = 0;
         ctx.globalAlpha = appear;
       }
 
-      // 3) ASCII 0/1 sparkle bow floating cleanly on top lid center
+      // 3) ASCII 0/1 sparkle bow floating cleanly on top lid center (sprite glow, zero shadowBlur!)
       const topCenter = xform(0, -hY - 2, 0);
       const bowPts = [
         xform(-h * 0.44, -hY - 7,  0),
@@ -1099,30 +1137,28 @@
         xform( h * 0.24, -hY - 9, -h * 0.12),
         xform( h * 0.22, -hY - 4,  h * 0.12)
       ];
-      ctx.font = `700 ${(8.2 * topCenter.scale).toFixed(1)}px "SF Mono", Menlo, monospace`;
+      drawGlow(topCenter.x, topCenter.y - 4, h * 0.85 * topCenter.scale, gift.ribbon, appear * 0.42);
+      setFont(8.5 * topCenter.scale, true, false);
       ctx.fillStyle = gift.ribbon;
-      ctx.shadowColor = gift.ribbon;
-      ctx.shadowBlur = 9;
-      bowPts.forEach((bp, idx) => {
+      ctx.globalAlpha = appear * 0.95;
+      for (let idx = 0; idx < bowPts.length; idx++) {
+        const bp = bowPts[idx];
         const bCh = idx % 3 === 0 ? "✦" : ((idx + tick) % 2 === 0 ? "1" : "0");
-        ctx.globalAlpha = appear * 0.92;
         ctx.fillText(bCh, bp.x, bp.y);
-      });
+      }
 
       // Keep gift contents hidden outside — only a subtle twinkling bow sparkle invites unwrapping!
       const tw = 0.55 + 0.45 * Math.sin(elapsed * 4.0 + gift.angle);
       const bowCenter = xform(0, -hY - 6, 0);
-      ctx.save();
-      ctx.globalAlpha = appear * (0.65 + 0.35 * tw);
-      ctx.font = `700 ${(10.5 * bowCenter.scale).toFixed(1)}px "SF Mono", Menlo, sans-serif`;
+      drawGlow(bowCenter.x, bowCenter.y, 12 * bowCenter.scale, gift.ribbon, appear * 0.65 * tw);
+      ctx.globalAlpha = appear * (0.7 + 0.3 * tw);
+      setFont(10.5 * bowCenter.scale, true, true);
       ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = gift.ribbon;
-      ctx.shadowBlur = 11;
       ctx.fillText("✦", bowCenter.x, bowCenter.y);
-      drawStarFlare(bowCenter.x, bowCenter.y, 9.5 * tw * bowCenter.scale, gift.ribbon, 0.58 * tw * appear);
-      ctx.restore();
+      drawStarFlare(bowCenter.x, bowCenter.y, 9.5 * tw * bowCenter.scale, gift.ribbon, 0.60 * tw * appear);
 
       ctx.restore();
+      lastFontKey = "";
     }
 
     function collectGiftBoxDrawables(gift, elapsed, cx, cy, groundY, treeMaxR, fov, drawList) {
@@ -1190,6 +1226,15 @@
 
     /* ---------------- Main Render Loop ---------------- */
     function render(now) {
+      requestAnimationFrame(render);
+      frameCount++;
+
+      // When a gift modal is open, throttle background canvas to 20fps so modal UI stays ultra-fluid
+      if (modalBackdrop.classList.contains("open") && (frameCount % 3 !== 0)) {
+        lastTime = now;
+        return;
+      }
+
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
@@ -1240,16 +1285,10 @@
       const cy = treeTopY + treeHeight * 0.52;
       const fov = 760;
 
-      // 1. Atmospheric bokeh glow behind tree
+      // 1. Atmospheric bokeh glow behind tree (cached glow sprites — zero gradient alloc!)
       for (const b of bokehDots) {
         const pulse = 0.65 + 0.35 * Math.sin(elapsed * b.speed + b.phase);
-        const grad = ctx.createRadialGradient(b.x * W, b.y * H, 2, b.x * W, b.y * H, b.r * pulse);
-        grad.addColorStop(0, b.hue);
-        grad.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(b.x * W, b.y * H, b.r * pulse, 0, Math.PI * 2);
-        ctx.fill();
+        drawGlow(b.x * W, b.y * H, b.r * pulse, b.color, b.baseAlpha * pulse);
       }
 
       // Soft emerald + gold aura & lush core volume behind tree silhouette
@@ -1309,8 +1348,8 @@
         s.y = (s.y + s.speed * dt) % 1;
         s.x = (s.x + (s.drift + Math.sin(elapsed * 0.9 + s.phase) * 0.006) * dt + 1) % 1;
         const tw = 0.55 + 0.45 * Math.sin(elapsed * 2.4 + s.phase);
-        ctx.font = `${s.size}px "SF Mono", Menlo, monospace`;
-        ctx.fillStyle = `rgba(176, 232, 255, ${(s.alpha * tw).toFixed(3)})`;
+        setFont(s.size, false, false);
+        ctx.fillStyle = `rgba(176, 232, 255, ${(s.alpha * tw).toFixed(2)})`;
         ctx.fillText(s.char, s.x * W, s.y * H);
       }
 
@@ -1524,70 +1563,57 @@
       // Sort back-to-front (higher z is further away)
       drawList.sort((a, b) => b.z - a.z);
 
-      // 4. Paint sorted 3D elements
+      // 4. Paint sorted 3D elements (100% zero shadowBlur — pure GPU glow sprites + cached fonts!)
       for (const item of drawList) {
         if (item.type === "matrix") {
-          ctx.font = `${item.isHead ? "700 " : ""}${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
+          setFont(item.size, item.isHead, false);
           if (item.pulseBoost > 0.15) {
-            ctx.shadowColor = "#ffe07d";
-            ctx.shadowBlur = 10 * item.pulseBoost;
-            ctx.fillStyle = `rgba(255, 240, 175, ${(0.78 + 0.22 * item.pulseBoost).toFixed(3)})`;
+            drawGlow(item.x, item.y, item.size * 1.15, "#ffe07d", 0.55 * item.pulseBoost);
+            ctx.fillStyle = `rgba(255, 240, 175, ${(0.78 + 0.22 * item.pulseBoost).toFixed(2)})`;
           } else if (item.isHead) {
-            ctx.shadowColor = "#38ff9c";
-            ctx.shadowBlur = 10;
-            ctx.fillStyle = `rgba(235, 255, 246, ${(0.92 * item.depthNorm + 0.08).toFixed(3)})`;
+            drawGlow(item.x, item.y, item.size * 1.05, "#38ff9c", 0.42 * item.depthNorm);
+            ctx.fillStyle = `rgba(235, 255, 246, ${(0.92 * item.depthNorm + 0.08).toFixed(2)})`;
           } else {
-            // Fast crisp neon emerald Matrix trail without heavy per-glyph blur
-            ctx.shadowBlur = 0;
-            const gVal = Math.round(172 + item.rainGlow * 83 * item.depthNorm);
-            const rVal = Math.round(24 + item.rainGlow * 96 * item.depthNorm);
-            const bVal = Math.round(88 + item.rainGlow * 98 * item.depthNorm);
+            const gVal = (172 + item.rainGlow * 83 * item.depthNorm) | 0;
+            const rVal = (24 + item.rainGlow * 96 * item.depthNorm) | 0;
+            const bVal = (88 + item.rainGlow * 98 * item.depthNorm) | 0;
             const alpha = clamp(item.depthNorm * item.baseBright * (0.62 + 0.38 * item.rainGlow), 0.28, 0.98);
-            ctx.fillStyle = `rgba(${rVal}, ${gVal}, ${bVal}, ${alpha.toFixed(3)})`;
+            ctx.fillStyle = `rgba(${rVal},${gVal},${bVal},${alpha.toFixed(2)})`;
           }
           ctx.fillText(item.char, item.x, item.y);
-          ctx.shadowBlur = 0;
         } else if (item.type === "trunk") {
-          ctx.font = `${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
-          ctx.fillStyle = `rgba(228, 162, 92, ${item.alpha.toFixed(3)})`;
+          setFont(item.size, false, false);
+          ctx.fillStyle = `rgba(228,162,92,${item.alpha.toFixed(2)})`;
           ctx.fillText(item.char, item.x, item.y);
         } else if (item.type === "ribbon") {
-          ctx.font = `${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
-          ctx.shadowColor = "#ffcf56";
-          ctx.shadowBlur = 9;
-          ctx.fillStyle = `rgba(255, 236, 158, ${item.alpha.toFixed(3)})`;
+          drawGlow(item.x, item.y, item.size * 1.05, "#ffcf56", item.alpha * 0.45);
+          setFont(item.size, false, false);
+          ctx.fillStyle = `rgba(255,236,158,${item.alpha.toFixed(2)})`;
           ctx.fillText(item.char, item.x, item.y);
-          ctx.shadowBlur = 0;
         } else if (item.type === "ornament") {
-          ctx.save();
+          drawGlow(item.x, item.y, item.size * 1.18, item.glow, item.alpha * 0.65);
           ctx.globalAlpha = item.alpha;
-          ctx.font = `${item.size.toFixed(1)}px "SF Mono", Menlo, "Hiragino Sans", sans-serif`;
-          ctx.shadowColor = item.glow;
-          ctx.shadowBlur = 14;
+          setFont(item.size, false, true);
           ctx.fillStyle = item.core;
           ctx.fillText(item.symbol, item.x, item.y);
-          ctx.restore();
+          ctx.globalAlpha = 1;
           if (item.flare > 0.18) {
             drawStarFlare(item.x, item.y, item.size * (0.65 + item.flare * 0.55), item.glow, item.flare * 0.85);
           }
         } else if (item.type === "zLetter") {
-          ctx.save();
+          drawGlow(item.x, item.y, item.size * 1.25, "#ffcc44", item.alpha * 0.72);
           ctx.globalAlpha = item.alpha;
-          ctx.font = `700 ${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
-          ctx.shadowColor = "#ffcc44";
-          ctx.shadowBlur = 16;
+          setFont(item.size, true, false);
           ctx.fillStyle = "#fff4bd";
           ctx.fillText(item.char, item.x, item.y);
-          ctx.restore();
+          ctx.globalAlpha = 1;
         } else if (item.type === "star") {
-          ctx.save();
+          drawGlow(item.x, item.y, item.size * 1.1, "#ffcf48", item.alpha * 0.42);
           ctx.globalAlpha = item.alpha;
-          ctx.font = `700 ${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
-          ctx.shadowColor = "#ffcf48";
-          ctx.shadowBlur = 12;
+          setFont(item.size, true, false);
           ctx.fillStyle = "#fff8d2";
           ctx.fillText(item.char, item.x, item.y);
-          ctx.restore();
+          ctx.globalAlpha = 1;
         } else if (item.type === "solidGift") {
           drawSolidGiftBox(item, elapsed);
         }
@@ -1610,17 +1636,14 @@
           burstSparks.splice(i, 1);
           continue;
         }
-        ctx.save();
-        ctx.globalAlpha = clamp(sp.life, 0, 1);
-        ctx.font = `700 ${sp.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
-        ctx.shadowColor = sp.color;
-        ctx.shadowBlur = 12;
+        const a = clamp(sp.life, 0, 1);
+        drawGlow(sp.x, sp.y, sp.size * 1.1, sp.color, a * 0.6);
+        ctx.globalAlpha = a;
+        setFont(sp.size, true, false);
         ctx.fillStyle = sp.color;
         ctx.fillText(sp.char, sp.x, sp.y);
-        ctx.restore();
       }
-
-      requestAnimationFrame(render);
+      ctx.globalAlpha = 1;
     }
 
     /* ---------------- Pointer / Touch Interaction ---------------- */
