@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040914" />
+  <title>Merry Christmas 2026 · To Z</title>
+  <style>
+    :root {
+      --bg-top: #040914;
+      --bg-mid: #081529;
+      --bg-bot: #030710;
+      --emerald: #38f29c;
+      --gold: #ffe07d;
+      --cyan: #6ce5ff;
+      --rose: #ff6b8b;
+      --text-main: #eef8f3;
+      --text-dim: rgba(196, 224, 214, 0.62);
+      --panel-bg: rgba(7, 15, 29, 0.72);
+      --panel-border: rgba(112, 232, 186, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 34%, #0c1f3a 0%, #061021 48%, #02050c 100%);
+      color: var(--text-main);
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, "Courier New", monospace;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #treeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #treeCanvas:active {
+      cursor: grabbing;
+    }
+
+    .top-actions {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(130, 235, 195, 0.22);
+      background: rgba(6, 15, 28, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(220, 248, 236, 0.85);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn:hover {
+      border-color: rgba(255, 224, 125, 0.55);
+      color: var(--gold);
+    }
+
+    .greeting-block {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8px;
+      pointer-events: none;
+      text-align: center;
+      z-index: 6;
+      padding: 0 16px;
+    }
+
+    .recipient-tag {
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      color: rgba(255, 224, 125, 0.88);
+      text-shadow: 0 0 12px rgba(255, 212, 96, 0.55);
+      margin-bottom: 6px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .recipient-tag.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .greeting-line {
+      font-size: clamp(14px, 4vw, 18px);
+      font-weight: 600;
+      letter-spacing: 0.26em;
+      color: #f3fff9;
+      text-shadow:
+        0 0 10px rgba(72, 255, 175, 0.45),
+        0 0 24px rgba(255, 224, 125, 0.28);
+      min-height: 24px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 9px;
+      height: 1.05em;
+      vertical-align: -2px;
+      margin-left: 2px;
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(255, 224, 125, 0.85);
+      animation: blink 0.95s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      0%, 48% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Bottom live code console */
+    .console-wrap {
+      flex: 0 0 auto;
+      padding: 4px 14px 2px;
+      z-index: 8;
+    }
+
+    .console-card {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .console-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border-bottom: 1px solid rgba(112, 232, 186, 0.12);
+      background: rgba(11, 23, 42, 0.65);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .console-file {
+      color: rgba(214, 240, 230, 0.88);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      opacity: 0.78;
+    }
+
+    .dots span:nth-child(1) { background: #ff5f6d; }
+    .dots span:nth-child(2) { background: #ffc857; }
+    .dots span:nth-child(3) { background: #38f29c; }
+
+    .console-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: #6dffbe;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #38f29c;
+      box-shadow: 0 0 8px #38f29c;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    .code-viewport {
+      position: relative;
+      height: 112px;
+      overflow: hidden;
+      padding: 8px 11px;
+      font-size: 9.8px;
+      line-height: 1.58;
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 84%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 84%, transparent 100%);
+    }
+
+    .code-track {
+      will-change: transform;
+      white-space: pre;
+    }
+
+    .tk-kw { color: #76e4f7; }
+    .tk-fn { color: #5ef2a8; }
+    .tk-str { color: #ffe07d; }
+    .tk-num { color: #ff9eb5; }
+    .tk-cm { color: rgba(154, 189, 182, 0.56); font-style: italic; }
+    .tk-sym { color: rgba(212, 236, 229, 0.78); }
+
+    /* Hidden Easter-Egg Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(2, 6, 16, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .gift-modal {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 20px;
+      padding: 24px 22px 20px;
+      background: linear-gradient(160deg, rgba(13, 28, 52, 0.94), rgba(6, 13, 26, 0.96));
+      border: 1px solid rgba(255, 224, 125, 0.32);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.6),
+        0 0 36px rgba(56, 242, 156, 0.14);
+      transform: translateY(14px) scale(0.95);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+    }
+
+    .modal-backdrop.open .gift-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-glyph {
+      font-size: 28px;
+      line-height: 1;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      text-shadow: 0 0 18px rgba(255, 224, 125, 0.75);
+    }
+
+    /* 1:1 exact LC breathing O (rx=8, ry=9.5, 1.8s ease-in-out, opacity 0.28<->1, scale 0.9<->1) */
+    .breathing-o {
+      width: 34px;
+      height: 34px;
+      overflow: visible;
+      color: #e6eef7;
+      filter: drop-shadow(0 0 12px rgba(210, 228, 248, 0.72));
+    }
+
+    .breathing-o path {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 3.2;
+      stroke-linecap: round;
+      transform-origin: 50% 50%;
+      transform-box: fill-box;
+      animation: oBreathe 1.8s ease-in-out infinite;
+    }
+
+    @keyframes oBreathe {
+      0%, 100% { opacity: 0.28; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .breathing-o path { animation: none; opacity: 0.85; }
+    }
+
+    .modal-kicker {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      color: var(--gold);
+      opacity: 0.85;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #f6fffb;
+      margin: 0 0 12px;
+      letter-spacing: 0.06em;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+
+    .modal-body {
+      font-size: 13.5px;
+      line-height: 1.85;
+      color: rgba(236, 249, 244, 0.92);
+      margin: 0;
+      white-space: pre-line;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+
+    .modal-source {
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 224, 125, 0.74);
+      margin: 10px 0 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+
+    .modal-footnote {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: rgba(220, 235, 250, 0.82);
+      margin: 12px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid rgba(210, 228, 248, 0.16);
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      text-shadow: 0 0 10px rgba(210, 228, 248, 0.4);
+    }
+
+    .modal-close {
+      margin-top: 18px;
+      border: 1px solid rgba(255, 224, 125, 0.38);
+      background: rgba(255, 224, 125, 0.1);
+      color: var(--gold);
+      border-radius: 999px;
+      padding: 7px 22px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .modal-close:active {
+      transform: scale(0.96);
+    }
+
+    @media (max-height: 700px) {
+      .code-viewport {
+        height: 92px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="stage-wrap">
+      <div class="top-actions">
+        <button class="icon-btn" id="replayBtn" aria-label="Replay">↻</button>
+      </div>
+      <canvas id="treeCanvas"></canvas>
+      <div class="greeting-block">
+        <div class="recipient-tag" id="recipientTag">TO &gt; Z</div>
+        <div class="greeting-line"><span id="typedText"></span><span class="cursor"></span></div>
+      </div>
+    </section>
+
+    <section class="console-wrap">
+      <div class="console-card" id="consoleCard">
+        <div class="console-bar">
+          <div class="console-file">
+            <span class="dots"><span></span><span></span><span></span></span>
+            <span>christmas_tree.js</span>
+          </div>
+          <div class="console-status">
+            <span class="status-dot"></span>
+            <span>RUNNING · MATRIX</span>
+          </div>
+        </div>
+        <div class="code-viewport">
+          <div class="code-track" id="codeTrack"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="gift-modal" role="dialog" aria-modal="true">
+      <div class="modal-glyph" id="modalGlyph">✦</div>
+      <div class="modal-kicker" id="modalKicker">SECRET · 01</div>
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <p class="modal-body" id="modalBody"></p>
+      <p class="modal-source" id="modalSource" hidden></p>
+      <p class="modal-footnote" id="modalFootnote" hidden></p>
+      <button class="modal-close" id="modalClose">CLOSE</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================
+     * 专属配置区（后续想改称呼、寄语或隐藏彩蛋，只需改这里）
+     * =========================================================
+     */
+    const GIFT_CONFIG = {
+      sender: "S",
+      recipient: "Z",
+      greeting: "MERRY CHRISTMAS 2026",
+      // 树底 5 个大小错落的发光 0/1 礼物盒（左簇 S · ♡ · Z，右簇 ★ · O，中间留出树干）
+      gifts: [
+        {
+          id: "sender-s",
+          glyph: "S",
+          isSenderBox: true,
+          badgeStyle: "letter",
+          badgeColor: "#e8fbff",
+          badgeGlow: "#4cc9f0",
+          kicker: "03 / 05 · S ↔ Z",
+          title: "始终同频",
+          body: "我仍然会冷静聆听，\n仍然紧守于身边，与你进退也共鸣。",
+          source: "—— 陈奕迅《无条件》",
+          primary: "#4cc9f0",
+          dark: "#0c3c5c",
+          side: "#145c85",
+          ribbon: "#e8fbff",
+          angle: -0.68,
+          offsetX: -0.84,
+          offsetZ: 0.26,
+          size: 27,
+          aspectY: 0.88
+        },
+        {
+          id: "recipient-z",
+          glyph: "Z",
+          badgeStyle: "letter",
+          badgeColor: "#fff6cc",
+          badgeGlow: "#ff5c7c",
+          kicker: "02 / 05 · TO Z",
+          title: "独一无二",
+          body: "享受你是你，不必世界审美。",
+          source: "—— 陈奕迅《Special One》",
+          primary: "#ff4d6d",
+          dark: "#5c0e24",
+          side: "#8c1738",
+          ribbon: "#ffe07d",
+          angle: 0.24,
+          offsetX: -0.40,
+          offsetZ: -0.08,
+          size: 36,
+          aspectY: 1.04
+        },
+        {
+          id: "love-heart",
+          glyph: "♡",
+          badgeStyle: "heart",
+          badgeColor: "#ffe4f2",
+          badgeGlow: "#ff5ca8",
+          kicker: "01 / 05 · S ♡ Z",
+          title: "心动如初",
+          body: "一世庆祝整个地球上亿个背影，但和你碰上；\n想说你知整个地球上，无人可使我更想奔向。",
+          source: "—— 陈奕迅《天下无双》",
+          primary: "#ff66b2",
+          dark: "#5c103b",
+          side: "#8f1b5c",
+          ribbon: "#fff0f8",
+          angle: -0.22,
+          offsetX: -0.68,
+          offsetZ: -0.44,
+          size: 22,
+          aspectY: 0.78
+        },
+        {
+          id: "silver-o",
+          glyph: "O",
+          useBreathingO: true,
+          kicker: "05 / 05 · 2027.01.01",
+          title: "未来可期",
+          body: "有浪有风来，不舍不弃，\n每一明天也赠你。",
+          source: "—— 陈奕迅《每一个明天》",
+          footnote: "2027.01.01 00:00",
+          primary: "#c8d6e5",
+          dark: "#3b4754",
+          side: "#687a8c",
+          ribbon: "#ffffff",
+          angle: 0.72,
+          offsetX: 0.80,
+          offsetZ: 0.24,
+          size: 34,
+          aspectY: 0.82
+        },
+        {
+          id: "wish-star",
+          glyph: "★",
+          badgeStyle: "star",
+          badgeColor: "#fff6cc",
+          badgeGlow: "#ffbe3b",
+          kicker: "04 / 05 · 2026",
+          title: "心愿达成",
+          body: "登高峰一秒，得奖一秒，再破纪录的一秒；\n摘下怀念记住美妙。",
+          source: "—— 陈奕迅《沙龙》",
+          primary: "#ffbe3b",
+          dark: "#664008",
+          side: "#9c650e",
+          ribbon: "#fff6d1",
+          angle: -0.35,
+          offsetX: 0.44,
+          offsetZ: -0.26,
+          size: 30,
+          aspectY: 1.02
+        }
+      ],
+      // 点击底部代码窗触发的隐藏彩蛋
+      codeEasterEgg: {
+        glyph: "O",
+        useBreathingO: true,
+        kicker: "SOURCE · S → Z",
+        title: "christmas_tree.js",
+        body: "const from = 'S', to = 'Z';\nspirit.connect('S', 'Z', { always: true });\nconst next = 'O · 2027.01.01 00:00';"
+      }
+    };
+
+    /* ---------------- Scrolling Code Terminal ---------------- */
+    const CODE_LINES = [
+      `<span class="tk-cm">// christmas_tree.js — from ${GIFT_CONFIG.sender} to ${GIFT_CONFIG.recipient}</span>`,
+      `<span class="tk-kw">const</span> <span class="tk-sym">scene =</span> <span class="tk-kw">new</span> <span class="tk-fn">MatrixTree</span><span class="tk-sym">({ from:</span> <span class="tk-str">"${GIFT_CONFIG.sender}"</span><span class="tk-sym">, to:</span> <span class="tk-str">"${GIFT_CONFIG.recipient}"</span> <span class="tk-sym">});</span>`,
+      `<span class="tk-sym">scene.camera.</span><span class="tk-fn">set</span><span class="tk-sym">(</span><span class="tk-num">0</span><span class="tk-sym">,</span> <span class="tk-num">0</span><span class="tk-sym">,</span> <span class="tk-num">860</span><span class="tk-sym">);</span>`,
+      `<span class="tk-sym">scene.snow.</span><span class="tk-fn">load</span><span class="tk-sym">(</span><span class="tk-str">"01:;{}&lt;&gt;✦✧*"</span><span class="tk-sym">);</span>`,
+      `<span class="tk-kw">const</span> <span class="tk-sym">tree = scene.</span><span class="tk-fn">grow</span><span class="tk-sym">({ layers:</span> <span class="tk-num">5</span><span class="tk-sym">, fx:</span> <span class="tk-str">"matrix"</span> <span class="tk-sym">});</span>`,
+      `<span class="tk-sym">tree.</span><span class="tk-fn">attach</span><span class="tk-sym">(</span><span class="tk-kw">new</span> <span class="tk-fn">Star</span><span class="tk-sym">({ glow:</span> <span class="tk-str">"#ffe07d"</span><span class="tk-sym">, rays:</span> <span class="tk-num">8</span> <span class="tk-sym">}));</span>`,
+      `<span class="tk-sym">tree.</span><span class="tk-fn">decorate</span><span class="tk-sym">(</span><span class="tk-str">"✦✧✶✺❋★❖◈☼♡❀♪"</span><span class="tk-sym">, { glow:</span> <span class="tk-num">1.0</span> <span class="tk-sym">});</span>`,
+      `<span class="tk-sym">tree.</span><span class="tk-fn">wrapRibbon</span><span class="tk-sym">({ turns:</span> <span class="tk-num">5.2</span><span class="tk-sym">, hex:</span> <span class="tk-str">"#ffdf73"</span> <span class="tk-sym">});</span>`,
+      `<span class="tk-kw">for</span> <span class="tk-sym">(</span><span class="tk-kw">const</span> <span class="tk-sym">ch</span> <span class="tk-kw">of</span> <span class="tk-str">"${GIFT_CONFIG.recipient}"</span><span class="tk-sym">) tree.</span><span class="tk-fn">light</span><span class="tk-sym">(ch,</span> <span class="tk-str">"gold"</span><span class="tk-sym">);</span>`,
+      `<span class="tk-sym">scene.gifts.</span><span class="tk-fn">place</span><span class="tk-sym">(tree.roots, { tap:</span> <span class="tk-kw">true</span> <span class="tk-sym">});</span>`,
+      `<span class="tk-sym">scene.</span><span class="tk-fn">type</span><span class="tk-sym">(</span><span class="tk-str">"${GIFT_CONFIG.greeting}"</span><span class="tk-sym">);</span>`,
+      `<span class="tk-sym">spirit.</span><span class="tk-fn">connect</span><span class="tk-sym">(</span><span class="tk-str">"S"</span><span class="tk-sym">,</span> <span class="tk-str">"Z"</span><span class="tk-sym">, { always:</span> <span class="tk-kw">true</span> <span class="tk-sym">});</span>`,
+      `<span class="tk-kw">const</span> <span class="tk-sym">next =</span> <span class="tk-str">"O · 2027.01.01 00:00"</span><span class="tk-sym">;</span>`,
+      `<span class="tk-fn">requestAnimationFrame</span><span class="tk-sym">(render);</span>`,
+      `<span class="tk-sym"> </span>`
+    ];
+
+    const codeTrack = document.getElementById("codeTrack");
+    const htmlBlock = CODE_LINES.join("\n") + "\n" + CODE_LINES.join("\n");
+    codeTrack.innerHTML = htmlBlock;
+    let codeScrollY = 0;
+
+    /* ---------------- Modal Helpers ---------------- */
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalGlyph = document.getElementById("modalGlyph");
+    const modalKicker = document.getElementById("modalKicker");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalSource = document.getElementById("modalSource");
+    const modalFootnote = document.getElementById("modalFootnote");
+    const modalClose = document.getElementById("modalClose");
+
+    const BREATHING_O_SVG =
+      `<svg class="breathing-o" viewBox="0 0 24 24" aria-hidden="true">` +
+      `<path d="M12 2.5A8 9.5 0 1 1 12 21.5A8 9.5 0 1 1 12 2.5" />` +
+      `</svg>`;
+
+    function openSecretModal(item) {
+      if (item.useBreathingO) {
+        modalGlyph.innerHTML = BREATHING_O_SVG;
+        modalGlyph.style.color = "";
+        modalGlyph.style.textShadow = "";
+      } else {
+        modalGlyph.textContent = item.glyph || "✦";
+        modalGlyph.style.color = item.badgeColor || "#fff6cc";
+        modalGlyph.style.textShadow = `0 0 20px ${item.badgeGlow || "rgba(255, 224, 125, 0.75)"}`;
+      }
+      modalKicker.textContent = item.kicker || "SECRET";
+      modalTitle.textContent = item.title || "";
+      modalBody.textContent = item.body || "";
+      if (item.source) {
+        modalSource.textContent = item.source;
+        modalSource.hidden = false;
+      } else {
+        modalSource.hidden = true;
+      }
+      if (item.footnote) {
+        modalFootnote.textContent = item.footnote;
+        modalFootnote.hidden = false;
+      } else {
+        modalFootnote.hidden = true;
+      }
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeSecretModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    modalClose.addEventListener("click", closeSecretModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeSecretModal();
+    });
+
+    document.getElementById("consoleCard").addEventListener("click", () => {
+      openSecretModal(GIFT_CONFIG.codeEasterEgg);
+    });
+
+    /* ---------------- 3D Matrix ASCII Christmas Tree ---------------- */
+    const canvas = document.getElementById("treeCanvas");
+    const ctx = canvas.getContext("2d");
+    const recipientTag = document.getElementById("recipientTag");
+    const typedTextEl = document.getElementById("typedText");
+
+    recipientTag.textContent = `TO > ${GIFT_CONFIG.recipient}`;
+
+    const MATRIX_CHARS = "01ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ<>/\\{}[]=+*:;";
+    // Pure crisp vector/monochrome geometric symbols (no color emoji boxes!)
+    const ORNAMENT_SYMBOLS = ["✦", "✧", "✶", "✷", "✺", "✻", "❋", "★", "☆", "❖", "◈", "◇", "☼", "♡", "❀", "♪", "⊹", "✵"];
+    const SNOW_CHARS = ["0", "1", ":", ";", "·", "*", "✧", "✻", "<", ">", "{", "}"];
+    const ORNAMENT_COLORS = [
+      { core: "#fff7cc", glow: "#ffd452" }, // bright gold
+      { core: "#ffe3ea", glow: "#ff4778" }, // ruby neon
+      { core: "#e0fbff", glow: "#38d9ff" }, // ice cyan
+      { core: "#ffe2fb", glow: "#ff66dc" }, // magenta berry
+      { core: "#fff2d6", glow: "#ff9f1c" }, // warm amber
+      { core: "#ffffff", glow: "#9fffe0" }  // starlight mint
+    ];
+
+    let W = 390, H = 640, DPR = 2;
+    let startTime = performance.now();
+    let lastTime = startTime;
+    let rotY = 0;
+    let velY = 0.42; // rad/s base rotation
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragLastX = 0;
+    let dragMoved = false;
+    let starPulse = 0;
+
+    // Scene entities
+    const matrixCols = [];
+    const treeParticles = [];
+    const ornaments = [];
+    const ribbonSparks = [];
+    const zLetters = [];
+    const trunkParticles = [];
+    const starParticles = [];
+    const snowParticles = [];
+    const bokehDots = [];
+    const burstSparks = [];
+    let giftScreenBoxes = [];
+    let starScreenPos = { x: 0, y: 0, r: 34 };
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function smoothstep(edge0, edge1, x) {
+      const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    // 5-tier spruce radius profile: h in [0 (bottom), 1 (top)]
+    function treeRadiusAt(h) {
+      const baseCone = (1 - h * 0.94);
+      const tierCount = 5;
+      const tierPhase = (h * tierCount) % 1;
+      // Each tier flares slightly outward at its bottom skirt
+      const tierFlare = 0.72 + 0.34 * Math.pow(1 - tierPhase, 0.78);
+      return Math.max(0.035, baseCone * tierFlare);
+    }
+
+    function initScene() {
+      treeParticles.length = 0;
+      ornaments.length = 0;
+      ribbonSparks.length = 0;
+      zLetters.length = 0;
+      trunkParticles.length = 0;
+      starParticles.length = 0;
+      snowParticles.length = 0;
+      bokehDots.length = 0;
+      matrixCols.length = 0;
+
+      // 1. Lush, dense Matrix code rain columns (outer foliage shell + rich inner core)
+      const numCols = 92;
+      for (let c = 0; c < numCols; c++) {
+        const theta = (c / numCols) * Math.PI * 2 + rand(-0.018, 0.018);
+        const speed = rand(0.36, 0.85);
+        const phase = rand(0, 1);
+        const colIdx = matrixCols.length;
+        matrixCols.push({ theta, speed, phase });
+
+        // Dense vertical Matrix streams along height h in [0.01, 0.985]
+        const rowsInCol = 36;
+        for (let r = 0; r < rowsInCol; r++) {
+          const h = (r + rand(0.12, 0.88)) / rowsInCol;
+          // Gently thin only near the very tip so the silhouette stays crisp & full
+          if (h > 0.74 && (c % 2 === 1)) continue;
+          if (h > 0.89 && (c % 3 !== 0)) continue;
+
+          const maxR = treeRadiusAt(h);
+          // Outer lush shell (~75%) + inner dense foliage volume (~25%)
+          const isInner = (c + r) % 4 === 0;
+          const radialDepth = isInner ? rand(0.26, 0.68) : rand(0.76, 1.03);
+          const rad = maxR * radialDepth;
+          const ang = theta + rand(-0.035, 0.035);
+
+          treeParticles.push({
+            h,
+            r: rad,
+            angle: ang,
+            colIdx,
+            isInner,
+            char: MATRIX_CHARS[(Math.random() * MATRIX_CHARS.length) | 0],
+            changeRate: rand(0.08, 0.26),
+            lastFlip: rand(0, 10),
+            baseBright: isInner ? rand(0.42, 0.72) : rand(0.72, 1.0),
+            size: isInner ? rand(8.0, 10.2) : rand(8.8, 11.8)
+          });
+        }
+      }
+
+      // 2. Sparkling special-symbol ornaments on the OUTER shell of the tree
+      const ornamentCount = 72;
+      for (let i = 0; i < ornamentCount; i++) {
+        const h = clamp(Math.pow(rand(0.06, 0.94), 0.92), 0.04, 0.94);
+        const rad = treeRadiusAt(h) * rand(1.03, 1.13);
+        const angle = (i * 2.39996) + rand(-0.12, 0.12); // golden angle distribution
+        const palette = ORNAMENT_COLORS[i % ORNAMENT_COLORS.length];
+        ornaments.push({
+          h,
+          r: rad,
+          angle,
+          symbol: ORNAMENT_SYMBOLS[i % ORNAMENT_SYMBOLS.length],
+          core: palette.core,
+          glow: palette.glow,
+          size: rand(12.5, 18.5),
+          twinkleSpeed: rand(2.2, 5.2),
+          twinklePhase: rand(0, Math.PI * 2),
+          appearAt: 3.1 + h * 1.1 + rand(0, 0.5)
+        });
+      }
+
+      // 3. Golden luminous spiral garland wrapping the tree
+      const ribbonPoints = 155;
+      const turns = 5.2;
+      for (let i = 0; i < ribbonPoints; i++) {
+        const t = i / (ribbonPoints - 1);
+        const h = 0.04 + t * 0.91;
+        const angle = t * Math.PI * 2 * turns;
+        const r = treeRadiusAt(h) * 1.05;
+        ribbonSparks.push({
+          t,
+          h,
+          r,
+          angle,
+          char: i % 5 === 0 ? "✦" : (i % 3 === 0 ? "·" : "*"),
+          phase: rand(0, Math.PI * 2),
+          size: i % 5 === 0 ? 11.5 : 8.5
+        });
+      }
+
+      // 4. Hidden glowing golden 'Z' letters embedded around the tree
+      const recipientChars = (GIFT_CONFIG.recipient || "Z").toUpperCase().split("");
+      const zCount = 12;
+      for (let i = 0; i < zCount; i++) {
+        const h = 0.14 + (i / (zCount - 1)) * 0.68;
+        const angle = (i / zCount) * Math.PI * 2 * 2 + 0.35;
+        const r = treeRadiusAt(h) * 1.09;
+        zLetters.push({
+          h,
+          r,
+          angle,
+          char: recipientChars[i % recipientChars.length],
+          phase: rand(0, Math.PI * 2)
+        });
+      }
+
+      // 5. Trunk & spreading roots (richer glowing amber Matrix ASCII)
+      for (let i = 0; i < 165; i++) {
+        const u = Math.random(); // 0 bottom roots, 1 top of trunk
+        const flare = Math.pow(1 - u, 2.0) * 0.36;
+        const r = (0.11 + flare) * rand(0.45, 1.0);
+        const angle = rand(0, Math.PI * 2);
+        const rootBranch = u < 0.3 ? Math.round(angle / (Math.PI / 3)) * (Math.PI / 3) + rand(-0.16, 0.16) : angle;
+        trunkParticles.push({
+          u,
+          r,
+          angle: rootBranch,
+          char: "|!:;=#/\\"[((Math.random() * 8) | 0)],
+          bright: rand(0.62, 1.0)
+        });
+      }
+
+      // 6. Volumetric 3D Top Star (5-pointed extruded star points)
+      const spikes = 5;
+      const outerR = 1.0;
+      const innerR = 0.42;
+      const starVerts = [];
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i * Math.PI) / spikes - Math.PI / 2;
+        const rad = i % 2 === 0 ? outerR : innerR;
+        starVerts.push([Math.cos(a) * rad, Math.sin(a) * rad]);
+      }
+      function pointInStar(px, py) {
+        let inside = false;
+        for (let i = 0, j = starVerts.length - 1; i < starVerts.length; j = i++) {
+          const xi = starVerts[i][0], yi = starVerts[i][1];
+          const xj = starVerts[j][0], yj = starVerts[j][1];
+          const intersect = ((yi > py) !== (yj > py)) &&
+            (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-6) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+      let attempts = 0;
+      while (starParticles.length < 130 && attempts < 2500) {
+        attempts++;
+        const sx = rand(-1, 1);
+        const sy = rand(-1, 1);
+        if (pointInStar(sx, sy)) {
+          const distCenter = Math.hypot(sx, sy);
+          const maxZ = (1 - distCenter * 0.65) * 0.36;
+          const sz = rand(-maxZ, maxZ);
+          starParticles.push({
+            x: sx,
+            y: sy,
+            z: sz,
+            char: Math.random() < 0.35 ? "✦" : (Math.random() < 0.65 ? "*" : "+"),
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+      }
+
+      // 7. Falling code snow
+      for (let i = 0; i < 68; i++) {
+        snowParticles.push({
+          x: Math.random(),
+          y: Math.random(),
+          speed: rand(0.03, 0.11),
+          drift: rand(-0.012, 0.012),
+          char: SNOW_CHARS[(Math.random() * SNOW_CHARS.length) | 0],
+          alpha: rand(0.18, 0.62),
+          size: rand(8.5, 13.5),
+          phase: rand(0, Math.PI * 2)
+        });
+      }
+
+      // 8. Soft atmospheric bokeh glow behind tree
+      for (let i = 0; i < 18; i++) {
+        bokehDots.push({
+          x: rand(0.1, 0.9),
+          y: rand(0.08, 0.85),
+          r: rand(22, 68),
+          hue: i % 3 === 0 ? "rgba(56, 242, 156, 0.045)" : (i % 3 === 1 ? "rgba(255, 218, 102, 0.04)" : "rgba(92, 225, 255, 0.038)"),
+          phase: rand(0, Math.PI * 2),
+          speed: rand(0.4, 1.1)
+        });
+      }
+    }
+
+    function spawnBurst(x, y, color, count = 26) {
+      const syms = ["✦", "✧", "✶", "*", "★", "·", "Z"];
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + rand(-0.2, 0.2);
+        const spd = rand(55, 190);
+        burstSparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - rand(15, 50),
+          life: 1.0,
+          decay: rand(0.85, 1.55),
+          char: syms[(Math.random() * syms.length) | 0],
+          color: i % 3 === 0 ? "#fff8d6" : color,
+          size: rand(10, 17)
+        });
+      }
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+
+    /* ---------------- 3D Projection Helper ---------------- */
+    function project3D(x, y, z, cx, cy, fov) {
+      const scale = fov / (fov + z);
+      return {
+        x: cx + x * scale,
+        y: cy + (y - cy) * scale,
+        scale,
+        z
+      };
+    }
+
+    /* ---------------- Render a 3D Gift Box Woven Purely from Living 0 & 1 Code ---------------- */
+    function drawSolidGiftBox(item, elapsed) {
+      const { gift, gx, gy, gz, half, boxRot, appear, cx, cy, fov } = item;
+      const cosB = Math.cos(boxRot);
+      const sinB = Math.sin(boxRot);
+      // Tilt slightly forward so the closed top lid & bow face the viewer
+      const tilt = 0.36;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+
+      function xform(lx, ly, lz) {
+        const rx = lx * cosB - lz * sinB;
+        const rz1 = lx * sinB + lz * cosB;
+        const ry = ly * cosT - rz1 * sinT;
+        const rz = ly * sinT + rz1 * cosT;
+        return project3D(gx + rx, gy + ry, gz + rz, cx, cy, fov);
+      }
+
+      // 8 vertices of cube (varied height via gift.aspectY for organic pile feel)
+      const h = half * 1.06;
+      const hY = half * (gift.aspectY || 0.90);
+      const V = [
+        [-h, -hY,  h], // 0: back-top-left
+        [ h, -hY,  h], // 1: back-top-right
+        [ h,  hY,  h], // 2: back-bot-right
+        [-h,  hY,  h], // 3: back-bot-left
+        [-h, -hY, -h], // 4: front-top-left
+        [ h, -hY, -h], // 5: front-top-right
+        [ h,  hY, -h], // 6: front-bot-right
+        [-h,  hY, -h]  // 7: front-bot-left
+      ];
+
+      // 5 outward-facing clockwise faces (cross > 0 when facing viewer)
+      const faceDefs = [
+        { idx: [4, 5, 6, 7], shade: 1.0,  isTop: false, fId: 1 }, // front
+        { idx: [1, 0, 3, 2], shade: 0.92, isTop: false, fId: 2 }, // back
+        { idx: [5, 1, 2, 6], shade: 0.72, isTop: false, fId: 3 }, // right
+        { idx: [0, 4, 7, 3], shade: 0.72, isTop: false, fId: 4 }, // left
+        { idx: [0, 1, 5, 4], shade: 1.15, isTop: true,  fId: 5 }  // top lid
+      ];
+
+      const visibleFaces = [];
+      for (const f of faceDefs) {
+        const pts = f.idx.map(i => xform(V[i][0], V[i][1], V[i][2]));
+        const cross = (pts[1].x - pts[0].x) * (pts[2].y - pts[0].y) - (pts[1].y - pts[0].y) * (pts[2].x - pts[0].x);
+        if (cross > 0) {
+          const avgZ = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) * 0.25;
+          visibleFaces.push({ f, pts, avgZ });
+        }
+      }
+      visibleFaces.sort((a, b) => b.avgZ - a.avgZ);
+
+      ctx.save();
+      ctx.globalAlpha = appear;
+
+      // Soft starlight floor glow under the binary cube
+      const baseP = project3D(gx, gy + hY + 3, gz, cx, cy, fov);
+      const shadowG = ctx.createRadialGradient(baseP.x, baseP.y, 2, baseP.x, baseP.y, h * 1.5 * baseP.scale);
+      shadowG.addColorStop(0, `${gift.primary}38`);
+      shadowG.addColorStop(0.55, `${gift.primary}14`);
+      shadowG.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shadowG;
+      ctx.beginPath();
+      ctx.ellipse(baseP.x, baseP.y, h * 1.42 * baseP.scale, h * 0.44 * baseP.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      function quadPoint(pts, u, v) {
+        const tx = pts[0].x + (pts[1].x - pts[0].x) * u;
+        const ty = pts[0].y + (pts[1].y - pts[0].y) * u;
+        const bx = pts[3].x + (pts[2].x - pts[3].x) * u;
+        const by = pts[3].y + (pts[2].y - pts[3].y) * u;
+        return {
+          x: tx + (bx - tx) * v,
+          y: ty + (by - ty) * v
+        };
+      }
+
+      // Deterministic pseudo-random living bit (gently flips 0 <-> 1 like Matrix code)
+      const tick = Math.floor(elapsed * 2.6);
+      const giftSeed = gift.id.charCodeAt(0) * 17;
+
+      for (const { f, pts } of visibleFaces) {
+        // 1) Dark translucent occlusion core (NO vector outline — just prevents hollow see-through!)
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.closePath();
+        ctx.fillStyle = f.isTop ? "rgba(6, 14, 28, 0.80)" : "rgba(3, 8, 18, 0.84)";
+        ctx.fill();
+
+        // 2) Dense 7x7 living 0 & 1 binary matrix weaving the entire 3D face + ribbon cross!
+        const cols = 7;
+        const rows = f.isTop ? 6 : 6;
+        const fontSize = (f.isTop ? 7.6 : 7.8) * baseP.scale;
+        ctx.font = `700 ${fontSize.toFixed(1)}px "SF Mono", Menlo, monospace`;
+
+        for (let gi = 0; gi < cols; gi++) {
+          for (let gj = 0; gj < rows; gj++) {
+            const u = (gi + 0.5) / cols;
+            const v = (gj + 0.5) / rows;
+            const pt = quadPoint(pts, u, v);
+
+            // Center cross forms the luminous ribbon purely out of brighter 1/0 & sparkle bits
+            const isVertRibbon = (gi === 3);
+            const isHorzRibbon = f.isTop ? (gj === 2 || gj === 3) : (gj === 2);
+            const isRibbon = isVertRibbon || isHorzRibbon;
+            const isEdge = (gi === 0 || gi === cols - 1 || gj === 0 || gj === rows - 1);
+
+            const hash = ((giftSeed + f.fId * 31 + gi * 13 + gj * 29 + ((gi + gj + tick) % 5 === 0 ? tick : 0)) & 7);
+            const bit = (hash & 1) ? "1" : "0";
+            const ch = (isVertRibbon && isHorzRibbon) ? "✦" : bit;
+
+            // Subtle vertical Matrix rain pulse inside the box
+            const rainWave = 0.72 + 0.28 * Math.sin(elapsed * 3.6 - gj * 0.9 + gi * 0.7 + giftSeed);
+
+            if (isRibbon) {
+              ctx.shadowColor = gift.ribbon;
+              ctx.shadowBlur = 7;
+              ctx.fillStyle = gift.ribbon;
+              ctx.globalAlpha = appear * clamp((f.isTop ? 0.98 : 0.90) * rainWave + 0.12, 0.65, 1.0);
+            } else {
+              ctx.shadowBlur = isEdge ? 4 : 0;
+              ctx.shadowColor = gift.primary;
+              ctx.fillStyle = gift.primary;
+              const faceLight = f.isTop ? 0.95 : (f.shade > 0.85 ? 0.86 : 0.60);
+              ctx.globalAlpha = appear * clamp(faceLight * rainWave * (isEdge ? 1.08 : 0.94), 0.35, 0.96);
+            }
+            ctx.fillText(ch, pt.x, pt.y);
+          }
+        }
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = appear;
+      }
+
+      // 3) ASCII 0/1 sparkle bow floating cleanly on top lid center
+      const topCenter = xform(0, -hY - 2, 0);
+      const bowPts = [
+        xform(-h * 0.44, -hY - 7,  0),
+        xform(-h * 0.24, -hY - 9, -h * 0.12),
+        xform(-h * 0.22, -hY - 4,  h * 0.12),
+        xform( h * 0.44, -hY - 7,  0),
+        xform( h * 0.24, -hY - 9, -h * 0.12),
+        xform( h * 0.22, -hY - 4,  h * 0.12)
+      ];
+      ctx.font = `700 ${(8.2 * topCenter.scale).toFixed(1)}px "SF Mono", Menlo, monospace`;
+      ctx.fillStyle = gift.ribbon;
+      ctx.shadowColor = gift.ribbon;
+      ctx.shadowBlur = 9;
+      bowPts.forEach((bp, idx) => {
+        const bCh = idx % 3 === 0 ? "✦" : ((idx + tick) % 2 === 0 ? "1" : "0");
+        ctx.globalAlpha = appear * 0.92;
+        ctx.fillText(bCh, bp.x, bp.y);
+      });
+
+      // Keep gift contents hidden outside — only a subtle twinkling bow sparkle invites unwrapping!
+      const tw = 0.55 + 0.45 * Math.sin(elapsed * 4.0 + gift.angle);
+      const bowCenter = xform(0, -hY - 6, 0);
+      ctx.save();
+      ctx.globalAlpha = appear * (0.65 + 0.35 * tw);
+      ctx.font = `700 ${(10.5 * bowCenter.scale).toFixed(1)}px "SF Mono", Menlo, sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = gift.ribbon;
+      ctx.shadowBlur = 11;
+      ctx.fillText("✦", bowCenter.x, bowCenter.y);
+      drawStarFlare(bowCenter.x, bowCenter.y, 9.5 * tw * bowCenter.scale, gift.ribbon, 0.58 * tw * appear);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function collectGiftBoxDrawables(gift, elapsed, cx, cy, groundY, treeMaxR, fov, drawList) {
+      const appear = smoothstep(4.0, 4.95, elapsed);
+      if (appear <= 0.01) return null;
+
+      // Organic asymmetric gift pile: left cluster (Z, S, ♡) + open trunk + right cluster (O, ★)
+      const sway = Math.sin(elapsed * 0.5 + gift.angle) * 0.025;
+      const gx = (gift.offsetX + sway) * treeMaxR;
+      const gz = gift.offsetZ * treeMaxR;
+      const half = gift.size * 0.50 * appear;
+      const hY = half * (gift.aspectY || 0.90);
+      // Grounded on floor plane with subtle depth perspective drop for foreground boxes
+      const depthDrop = -gift.offsetZ * 18;
+      const gy = groundY - hY + 6 + depthDrop;
+      const boxRot = gift.angle + Math.sin(elapsed * 0.65 + gift.angle) * 0.16 + rotY * 0.18;
+
+      const centerP = project3D(gx, gy, gz, cx, cy, fov);
+      drawList.push({
+        z: gz - 5,
+        type: "solidGift",
+        gift,
+        gx,
+        gy,
+        gz,
+        half,
+        boxRot,
+        appear,
+        cx,
+        cy,
+        fov
+      });
+
+      return {
+        gift,
+        x: centerP.x,
+        y: centerP.y,
+        r: Math.max(30, half * 1.65 * centerP.scale),
+        z: gz
+      };
+    }
+
+    function drawStarFlare(x, y, radius, color, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x - radius, y);
+      ctx.lineTo(x + radius, y);
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.stroke();
+
+      const d = radius * 0.55;
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(x - d, y - d);
+      ctx.lineTo(x + d, y + d);
+      ctx.moveTo(x + d, y - d);
+      ctx.lineTo(x - d, y + d);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* ---------------- Main Render Loop ---------------- */
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = (now - startTime) / 1000;
+
+      // Smooth rotation physics
+      if (!isDragging) {
+        rotY += velY * dt;
+        velY += (0.42 - velY) * Math.min(1, dt * 2.4);
+      }
+      if (starPulse > 0) {
+        starPulse = Math.max(0, starPulse - dt * 1.35);
+      }
+
+      // Scroll bottom code smoothly
+      const halfTrack = codeTrack.scrollHeight / 2;
+      if (halfTrack > 10) {
+        codeScrollY = (codeScrollY + dt * 18) % halfTrack;
+        codeTrack.style.transform = `translate3d(0, -${codeScrollY.toFixed(1)}px, 0)`;
+      }
+
+      // Greeting & typewriter timing
+      if (elapsed > 4.4) {
+        recipientTag.classList.add("visible");
+      } else {
+        recipientTag.classList.remove("visible");
+      }
+      const typeStart = 4.9;
+      if (elapsed > typeStart) {
+        const charsShown = Math.min(
+          GIFT_CONFIG.greeting.length,
+          Math.floor((elapsed - typeStart) * 11)
+        );
+        typedTextEl.textContent = GIFT_CONFIG.greeting.slice(0, charsShown);
+      } else {
+        typedTextEl.textContent = "";
+      }
+
+      // Clear canvas
+      ctx.clearRect(0, 0, W, H);
+
+      const cx = W * 0.5;
+      const treeHeight = Math.min(H * 0.60, 390);
+      const treeMaxR = Math.min(W * 0.36, treeHeight * 0.43);
+      const treeBottomY = H * 0.72;
+      const treeTopY = treeBottomY - treeHeight;
+      const trunkHeight = treeHeight * 0.145;
+      const groundY = treeBottomY + trunkHeight;
+      const cy = treeTopY + treeHeight * 0.52;
+      const fov = 760;
+
+      // 1. Atmospheric bokeh glow behind tree
+      for (const b of bokehDots) {
+        const pulse = 0.65 + 0.35 * Math.sin(elapsed * b.speed + b.phase);
+        const grad = ctx.createRadialGradient(b.x * W, b.y * H, 2, b.x * W, b.y * H, b.r * pulse);
+        grad.addColorStop(0, b.hue);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(b.x * W, b.y * H, b.r * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Soft emerald + gold aura & lush core volume behind tree silhouette
+      const growAll = smoothstep(0.6, 3.6, elapsed);
+      if (growAll > 0.02) {
+        const auraGrad = ctx.createRadialGradient(
+          cx, treeTopY + treeHeight * 0.50, 10,
+          cx, treeTopY + treeHeight * 0.54, treeMaxR * 1.55
+        );
+        auraGrad.addColorStop(0, `rgba(28, 225, 138, ${(0.18 + starPulse * 0.14) * growAll})`);
+        auraGrad.addColorStop(0.5, `rgba(12, 118, 86, ${0.09 * growAll})`);
+        auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = auraGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle translucent evergreen conical body so Matrix code sits on rich depth
+        ctx.save();
+        ctx.beginPath();
+        const silhouetteH = smoothstep(0.85, 3.45, elapsed);
+        const topReachY = treeBottomY - silhouetteH * treeHeight;
+        ctx.moveTo(cx, topReachY);
+        const segs = 28;
+        for (let i = 0; i <= segs; i++) {
+          const h = silhouetteH * (1 - i / segs);
+          const rx = treeRadiusAt(h) * treeMaxR * 0.88;
+          ctx.lineTo(cx + rx, treeBottomY - h * treeHeight);
+        }
+        for (let i = segs; i >= 0; i--) {
+          const h = silhouetteH * (1 - i / segs);
+          const rx = treeRadiusAt(h) * treeMaxR * 0.88;
+          ctx.lineTo(cx - rx, treeBottomY - h * treeHeight);
+        }
+        ctx.closePath();
+        const bodyGrad = ctx.createLinearGradient(cx, treeTopY, cx, treeBottomY);
+        bodyGrad.addColorStop(0, "rgba(18, 92, 62, 0.28)");
+        bodyGrad.addColorStop(0.5, "rgba(8, 56, 40, 0.38)");
+        bodyGrad.addColorStop(1, "rgba(4, 34, 26, 0.44)");
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Subtle starlight floor reflection under trunk & gifts
+      const floorGrad = ctx.createRadialGradient(cx, groundY + 10, 4, cx, groundY + 10, treeMaxR * 1.15);
+      floorGrad.addColorStop(0, `rgba(255, 214, 112, ${0.15 * smoothstep(0.2, 2.0, elapsed)})`);
+      floorGrad.addColorStop(0.5, `rgba(56, 242, 156, ${0.06 * smoothstep(0.2, 2.0, elapsed)})`);
+      floorGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = floorGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, groundY + 12, treeMaxR * 1.15, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Background falling code snow
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const s of snowParticles) {
+        s.y = (s.y + s.speed * dt) % 1;
+        s.x = (s.x + (s.drift + Math.sin(elapsed * 0.9 + s.phase) * 0.006) * dt + 1) % 1;
+        const tw = 0.55 + 0.45 * Math.sin(elapsed * 2.4 + s.phase);
+        ctx.font = `${s.size}px "SF Mono", Menlo, monospace`;
+        ctx.fillStyle = `rgba(176, 232, 255, ${(s.alpha * tw).toFixed(3)})`;
+        ctx.fillText(s.char, s.x * W, s.y * H);
+      }
+
+      // 3. Collect all 3D drawables for painter's depth sorting
+      const drawList = [];
+
+      // 3a. Trunk & roots
+      const trunkGrow = smoothstep(0.15, 1.25, elapsed);
+      if (trunkGrow > 0.01) {
+        for (const tp of trunkParticles) {
+          if (tp.u > trunkGrow) continue;
+          const a = tp.angle + rotY;
+          const rad = tp.r * treeMaxR;
+          const wx = Math.cos(a) * rad;
+          const wz = Math.sin(a) * rad;
+          const wy = groundY - tp.u * trunkHeight;
+          const p = project3D(wx, wy, wz, cx, cy, fov);
+          const depthFactor = clamp((p.scale - 0.72) / 0.55, 0.25, 1);
+          drawList.push({
+            z: wz,
+            type: "trunk",
+            x: p.x,
+            y: p.y,
+            char: tp.char,
+            size: 10.5 * p.scale,
+            alpha: tp.bright * depthFactor * smoothstep(0.15, 0.85, elapsed)
+          });
+        }
+      }
+
+      // 3b. Matrix code tree body
+      const treeGrowProgress = smoothstep(0.85, 3.45, elapsed);
+      for (const pt of treeParticles) {
+        if (pt.h > treeGrowProgress) continue;
+
+        // Flip Matrix glyph periodically
+        if (elapsed - pt.lastFlip > pt.changeRate) {
+          pt.char = MATRIX_CHARS[(Math.random() * MATRIX_CHARS.length) | 0];
+          pt.lastFlip = elapsed;
+        }
+
+        const col = matrixCols[pt.colIdx];
+        // Matrix downward rain wave along height (1 -> 0)
+        const headH = 1 - ((elapsed * col.speed + col.phase) % 1.25);
+        const distFromHead = pt.h - headH; // positive means just behind (above) the falling head
+        let rainGlow = 0;
+        let isHead = false;
+        if (distFromHead >= 0 && distFromHead < 0.065) {
+          isHead = true;
+          rainGlow = 1.0;
+        } else if (distFromHead >= 0.065 && distFromHead < 0.38) {
+          rainGlow = 1 - (distFromHead - 0.065) / 0.315;
+        }
+
+        // Golden scanline pulse when user taps the star
+        let pulseBoost = 0;
+        if (starPulse > 0) {
+          const waveH = starPulse; // sweeps top -> bottom
+          const dWave = Math.abs(pt.h - waveH);
+          if (dWave < 0.14) pulseBoost = 1 - dWave / 0.14;
+        }
+
+        // Slight growth wave highlight
+        const growthEdge = Math.abs(pt.h - treeGrowProgress) < 0.05 && treeGrowProgress < 0.99 ? 1 : 0;
+
+        const a = pt.angle + rotY;
+        const rad = pt.r * treeMaxR;
+        const wx = Math.cos(a) * rad;
+        const wz = Math.sin(a) * rad;
+        const wy = treeBottomY - pt.h * treeHeight;
+        const p = project3D(wx, wy, wz, cx, cy, fov);
+        const depthNorm = clamp(0.55 - wz / (treeMaxR * 2.1), 0.18, 1.0);
+
+        drawList.push({
+          z: wz,
+          type: "matrix",
+          x: p.x,
+          y: p.y,
+          char: pt.char,
+          size: pt.size * p.scale,
+          depthNorm,
+          rainGlow: Math.max(rainGlow, growthEdge * 0.9),
+          isHead: isHead || growthEdge > 0,
+          pulseBoost,
+          baseBright: pt.baseBright
+        });
+      }
+
+      // 3c. Golden helical ribbon
+      const ribbonProg = smoothstep(2.6, 4.4, elapsed);
+      for (const sp of ribbonSparks) {
+        if (sp.t > ribbonProg) continue;
+        const a = sp.angle + rotY;
+        const rad = sp.r * treeMaxR;
+        const wx = Math.cos(a) * rad;
+        const wz = Math.sin(a) * rad;
+        const wy = treeBottomY - sp.h * treeHeight;
+        const p = project3D(wx, wy, wz, cx, cy, fov);
+        const tw = 0.62 + 0.38 * Math.sin(elapsed * 5.2 + sp.phase);
+        const depthNorm = clamp(0.62 - wz / (treeMaxR * 2.0), 0.22, 1.0);
+        drawList.push({
+          z: wz - 2,
+          type: "ribbon",
+          x: p.x,
+          y: p.y,
+          char: sp.char,
+          size: sp.size * p.scale,
+          alpha: tw * depthNorm
+        });
+      }
+
+      // 3d. Sparkling outer special-symbol ornaments
+      for (const orn of ornaments) {
+        const pop = smoothstep(orn.appearAt - 0.4, orn.appearAt + 0.35, elapsed);
+        if (pop <= 0.01) continue;
+        const a = orn.angle + rotY;
+        const rad = orn.r * treeMaxR;
+        const wx = Math.cos(a) * rad;
+        const wz = Math.sin(a) * rad;
+        const wy = treeBottomY - orn.h * treeHeight;
+        const p = project3D(wx, wy, wz, cx, cy, fov);
+        const depthNorm = clamp(0.62 - wz / (treeMaxR * 2.0), 0.18, 1.0);
+        const twinkle = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * orn.twinkleSpeed + orn.twinklePhase), 2.2);
+        const flare = Math.max(0, twinkle - 0.62) / 0.38;
+
+        drawList.push({
+          z: wz - 4,
+          type: "ornament",
+          x: p.x,
+          y: p.y,
+          symbol: orn.symbol,
+          core: orn.core,
+          glow: orn.glow,
+          size: orn.size * p.scale * (0.65 + 0.35 * pop) * (0.92 + 0.18 * twinkle),
+          alpha: pop * depthNorm * (0.62 + 0.38 * twinkle),
+          flare: flare * depthNorm * pop
+        });
+      }
+
+      // 3e. Glowing golden 'Z' letters hidden on the tree
+      const zAppear = smoothstep(3.6, 4.7, elapsed);
+      if (zAppear > 0.01) {
+        for (const zl of zLetters) {
+          const a = zl.angle + rotY;
+          const rad = zl.r * treeMaxR;
+          const wx = Math.cos(a) * rad;
+          const wz = Math.sin(a) * rad;
+          const wy = treeBottomY - zl.h * treeHeight;
+          const p = project3D(wx, wy, wz, cx, cy, fov);
+          const frontFactor = clamp(0.65 - wz / (treeMaxR * 1.9), 0.12, 1.0);
+          const tw = 0.65 + 0.35 * Math.sin(elapsed * 3.1 + zl.phase);
+          drawList.push({
+            z: wz - 6,
+            type: "zLetter",
+            x: p.x,
+            y: p.y,
+            char: zl.char,
+            size: 16.5 * p.scale,
+            alpha: zAppear * frontFactor * tw
+          });
+        }
+      }
+
+      // 3f. 3D Rotating Top Star
+      const starAppear = smoothstep(2.85, 3.85, elapsed);
+      const starCenterY = treeTopY - 14;
+      starScreenPos = { x: cx, y: starCenterY, r: 34 };
+      if (starAppear > 0.01) {
+        const starScale = 27 * starAppear * (1 + starPulse * 0.25);
+        const starSpin = elapsed * 1.1 + rotY * 0.8;
+        const cosS = Math.cos(starSpin);
+        const sinS = Math.sin(starSpin);
+
+        // Warm star halo (drawn first behind star particles)
+        const sHalo = ctx.createRadialGradient(cx, starCenterY, 2, cx, starCenterY, starScale * 2.4);
+        sHalo.addColorStop(0, `rgba(255, 244, 185, ${0.55 * starAppear})`);
+        sHalo.addColorStop(0.45, `rgba(255, 206, 72, ${0.22 * starAppear})`);
+        sHalo.addColorStop(1, "rgba(255, 190, 50, 0)");
+        ctx.fillStyle = sHalo;
+        ctx.beginPath();
+        ctx.arc(cx, starCenterY, starScale * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (const sp of starParticles) {
+          const rx = sp.x * cosS - sp.z * sinS;
+          const rz = sp.x * sinS + sp.z * cosS;
+          const wx = rx * starScale;
+          const wy = starCenterY + sp.y * starScale;
+          const wz = rz * starScale;
+          const p = project3D(wx, wy, wz, cx, cy, fov);
+          const tw = 0.72 + 0.28 * Math.sin(elapsed * 5 + sp.phase);
+          drawList.push({
+            z: wz - 15,
+            type: "star",
+            x: p.x,
+            y: p.y,
+            char: sp.char,
+            size: 10.5 * p.scale,
+            alpha: starAppear * tw
+          });
+        }
+      }
+
+      // 3g. 4 Interactive 3D ASCII Gift Boxes around the base
+      giftScreenBoxes = [];
+      for (const g of GIFT_CONFIG.gifts) {
+        const hit = collectGiftBoxDrawables(g, elapsed, cx, cy, groundY, treeMaxR, fov, drawList);
+        if (hit) giftScreenBoxes.push(hit);
+      }
+
+      // Sort back-to-front (higher z is further away)
+      drawList.sort((a, b) => b.z - a.z);
+
+      // 4. Paint sorted 3D elements
+      for (const item of drawList) {
+        if (item.type === "matrix") {
+          ctx.font = `${item.isHead ? "700 " : ""}${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
+          if (item.pulseBoost > 0.15) {
+            ctx.shadowColor = "#ffe07d";
+            ctx.shadowBlur = 10 * item.pulseBoost;
+            ctx.fillStyle = `rgba(255, 240, 175, ${(0.78 + 0.22 * item.pulseBoost).toFixed(3)})`;
+          } else if (item.isHead) {
+            ctx.shadowColor = "#38ff9c";
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = `rgba(235, 255, 246, ${(0.92 * item.depthNorm + 0.08).toFixed(3)})`;
+          } else {
+            // Fast crisp neon emerald Matrix trail without heavy per-glyph blur
+            ctx.shadowBlur = 0;
+            const gVal = Math.round(172 + item.rainGlow * 83 * item.depthNorm);
+            const rVal = Math.round(24 + item.rainGlow * 96 * item.depthNorm);
+            const bVal = Math.round(88 + item.rainGlow * 98 * item.depthNorm);
+            const alpha = clamp(item.depthNorm * item.baseBright * (0.62 + 0.38 * item.rainGlow), 0.28, 0.98);
+            ctx.fillStyle = `rgba(${rVal}, ${gVal}, ${bVal}, ${alpha.toFixed(3)})`;
+          }
+          ctx.fillText(item.char, item.x, item.y);
+          ctx.shadowBlur = 0;
+        } else if (item.type === "trunk") {
+          ctx.font = `${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
+          ctx.fillStyle = `rgba(228, 162, 92, ${item.alpha.toFixed(3)})`;
+          ctx.fillText(item.char, item.x, item.y);
+        } else if (item.type === "ribbon") {
+          ctx.font = `${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
+          ctx.shadowColor = "#ffcf56";
+          ctx.shadowBlur = 9;
+          ctx.fillStyle = `rgba(255, 236, 158, ${item.alpha.toFixed(3)})`;
+          ctx.fillText(item.char, item.x, item.y);
+          ctx.shadowBlur = 0;
+        } else if (item.type === "ornament") {
+          ctx.save();
+          ctx.globalAlpha = item.alpha;
+          ctx.font = `${item.size.toFixed(1)}px "SF Mono", Menlo, "Hiragino Sans", sans-serif`;
+          ctx.shadowColor = item.glow;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = item.core;
+          ctx.fillText(item.symbol, item.x, item.y);
+          ctx.restore();
+          if (item.flare > 0.18) {
+            drawStarFlare(item.x, item.y, item.size * (0.65 + item.flare * 0.55), item.glow, item.flare * 0.85);
+          }
+        } else if (item.type === "zLetter") {
+          ctx.save();
+          ctx.globalAlpha = item.alpha;
+          ctx.font = `700 ${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
+          ctx.shadowColor = "#ffcc44";
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = "#fff4bd";
+          ctx.fillText(item.char, item.x, item.y);
+          ctx.restore();
+        } else if (item.type === "star") {
+          ctx.save();
+          ctx.globalAlpha = item.alpha;
+          ctx.font = `700 ${item.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
+          ctx.shadowColor = "#ffcf48";
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = "#fff8d2";
+          ctx.fillText(item.char, item.x, item.y);
+          ctx.restore();
+        } else if (item.type === "solidGift") {
+          drawSolidGiftBox(item, elapsed);
+        }
+      }
+
+      // Star shimmer rays on top
+      if (starAppear > 0.6) {
+        const rayAlpha = (0.45 + 0.35 * Math.sin(elapsed * 3.8)) * starAppear;
+        drawStarFlare(cx, starCenterY, 34 + starPulse * 24, "#ffe388", rayAlpha);
+      }
+
+      // 5. Interactive click burst particles
+      for (let i = burstSparks.length - 1; i >= 0; i--) {
+        const sp = burstSparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 210 * dt;
+        sp.life -= sp.decay * dt;
+        if (sp.life <= 0) {
+          burstSparks.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = clamp(sp.life, 0, 1);
+        ctx.font = `700 ${sp.size.toFixed(1)}px "SF Mono", Menlo, monospace`;
+        ctx.shadowColor = sp.color;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = sp.color;
+        ctx.fillText(sp.char, sp.x, sp.y);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    /* ---------------- Pointer / Touch Interaction ---------------- */
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function onPointerDown(e) {
+      const pos = getPointerPos(e);
+      isDragging = true;
+      dragMoved = false;
+      dragStartX = pos.x;
+      dragLastX = pos.x;
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      const pos = getPointerPos(e);
+      const dx = pos.x - dragLastX;
+      if (Math.abs(pos.x - dragStartX) > 6) dragMoved = true;
+      rotY += dx * 0.011;
+      velY = dx * 0.14;
+      dragLastX = pos.x;
+    }
+
+    function onPointerUp(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      if (!dragMoved) {
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.changedTouches ? e.changedTouches[0] : e;
+        const px = touch.clientX - rect.left;
+        const py = touch.clientY - rect.top;
+
+        // Check top star tap
+        if (Math.hypot(px - starScreenPos.x, py - starScreenPos.y) <= starScreenPos.r) {
+          starPulse = 1.0;
+          spawnBurst(starScreenPos.x, starScreenPos.y, "#ffe07d", 32);
+          return;
+        }
+
+        // Check gift box taps (closest front box first)
+        const sortedBoxes = [...giftScreenBoxes].sort((a, b) => a.z - b.z);
+        for (const box of sortedBoxes) {
+          if (Math.hypot(px - box.x, py - box.y) <= box.r) {
+            spawnBurst(box.x, box.y, box.gift.primary, 28);
+            openSecretModal(box.gift);
+            return;
+          }
+        }
+
+        // Tapping anywhere on the tree triggers a gentle festive sparkle burst
+        spawnBurst(px, py, "#5ef2a8", 16);
+      }
+    }
+
+    canvas.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("mousemove", onPointerMove);
+    window.addEventListener("mouseup", onPointerUp);
+
+    canvas.addEventListener("touchstart", onPointerDown, { passive: true });
+    canvas.addEventListener("touchmove", onPointerMove, { passive: true });
+    canvas.addEventListener("touchend", onPointerUp, { passive: true });
+
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      startTime = performance.now();
+      starPulse = 0;
+      velY = 0.42;
+      spawnBurst(W * 0.5, H * 0.42, "#ffe07d", 20);
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    initScene();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
