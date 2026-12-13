@@ -1268,8 +1268,20 @@
       fadeTimer = requestAnimationFrame(step);
     }
 
+    function setupMediaSession() {
+      if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: "Better Me (Home demo : Butterscotch)",
+          artist: "AGA · From S to Z",
+          album: "Merry Christmas 2026"
+        });
+      } catch (_) {}
+    }
+
     function tryStartBgm() {
-      if (soundMuted || !GIFT_CONFIG.bgmUrl) {
+      // Strictly never play audio before the user taps "轻触开启"
+      if (!introOpened || soundMuted || !GIFT_CONFIG.bgmUrl) {
         updateMusicButton();
         return;
       }
@@ -1283,6 +1295,7 @@
       if (p && typeof p.then === "function") {
         p.then(() => {
           bgmPlaying = true;
+          setupMediaSession();
           fadeBgmVolume(0.82, 1800);
           updateMusicButton();
         }).catch(() => {
@@ -1292,8 +1305,13 @@
       }
     }
 
+    // On iOS WeChat, only silently buffer on bridge ready; NEVER auto-play before "轻触开启" is tapped!
     document.addEventListener("WeixinJSBridgeReady", () => {
-      if (!soundMuted && GIFT_CONFIG.bgmUrl) tryStartBgm();
+      if (GIFT_CONFIG.bgmUrl && !introOpened) {
+        try { bgmAudio.load(); } catch (_) {}
+      } else if (introOpened && !soundMuted && GIFT_CONFIG.bgmUrl) {
+        tryStartBgm();
+      }
     }, false);
 
     musicBtn.addEventListener("click", (e) => {
