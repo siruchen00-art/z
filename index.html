@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#020504" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23020504'/%3E%3Cpath d='M16 5L25 24H7Z' fill='none' stroke='%2338e890' stroke-width='1.6'/%3E%3C/svg%3E" />
+  <link rel="preload" as="audio" href="./bgm.m4a" />
   <title>To Z · 2026</title>
   <style>
     /* ================================================================
@@ -1077,8 +1078,8 @@
       background: linear-gradient(
         to right,
         var(--accent) 0%,
-        var(--accent) var(--vol-pct, 82%),
-        var(--hairline) var(--vol-pct, 82%),
+        var(--accent) var(--vol-pct, 9%),
+        var(--hairline) var(--vol-pct, 9%),
         var(--hairline) 100%
       );
     }
@@ -1086,8 +1087,8 @@
       background: linear-gradient(
         to right,
         #181a1e 0%,
-        #181a1e var(--vol-pct, 82%),
-        rgba(24, 26, 30, 0.20) var(--vol-pct, 82%),
+        #181a1e var(--vol-pct, 9%),
+        rgba(24, 26, 30, 0.20) var(--vol-pct, 9%),
         rgba(24, 26, 30, 0.20) 100%
       );
     }
@@ -2082,8 +2083,8 @@
     <canvas id="glParticle" class="engine-canvas" aria-label="Cosmos Digital Art"></canvas>
   </div>
 
-  <!-- Shared BGM: AGA《Better Me (Home demo : Butterscotch)》 — HARD GATED UNTIL ENTER -->
-  <audio id="bgmAudio" loop playsinline webkit-playsinline preload="none"></audio>
+  <!-- Shared BGM: AGA《Better Me (Home demo : Butterscotch)》 — PRELOAD SILENTLY, HARD GATED UNTIL ENTER -->
+  <audio id="bgmAudio" src="./bgm.m4a" loop playsinline webkit-playsinline preload="auto"></audio>
 
   <!-- Unified 5-Slot Centered Cover Grid -->
   <section id="cover" aria-label="封页">
@@ -2172,8 +2173,8 @@
               <path class="vol-arc-2" d="M18.8 5.8a9 9 0 0 1 0 12.4" />
             </svg>
           </button>
-          <input id="volumeSlider" type="range" min="0" max="100" value="82" aria-label="主音量" style="--vol-pct:82%" />
-          <span id="volumePct">82%</span>
+          <input id="volumeSlider" type="range" min="0" max="100" value="9" aria-label="主音量" style="--vol-pct:9%" />
+          <span id="volumePct">9%</span>
         </div>
       </div>
 
@@ -2545,7 +2546,7 @@
       let opened = false;
       let muted = false;
       let playing = false;
-      let masterVolume = 0.82; // Default 82%
+      let masterVolume = 0.09; // Default 9%
       let ac = null;
       let masterGain = null;
       let bgmFadeGain = null;
@@ -2557,13 +2558,21 @@
       let chimeStep = 0;
       const CHIME_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0];
 
-      // Pre-point URL only on load/play; never auto-start
-      let srcAssigned = false;
+      // Pre-point URL & warm-buffer silently before ENTER (NEVER auto-play!)
+      let srcAssigned = Boolean(bgmAudio.getAttribute("src"));
+      let warmRequested = false;
       function assignSrc() {
         if (!srcAssigned) {
           srcAssigned = true;
           bgmAudio.src = BGM_URL;
         }
+      }
+      function warmPreload() {
+        if (opened || warmRequested) return;
+        assignSrc();
+        if (bgmAudio.readyState >= 2) { warmRequested = true; return; }
+        warmRequested = true;
+        try { bgmAudio.load(); } catch (_) {}
       }
 
       function setupMediaSession() {
@@ -2666,7 +2675,7 @@
         }
       }
 
-      function startBgm(fadeMs = 1800) {
+      function startBgm(fadeMs = 340) {
         if (!opened || muted || masterVolume <= 0.001) {
           syncUI();
           return;
@@ -2687,13 +2696,14 @@
         const seq = ++playSeq;
         playInFlight = true;
         cancelFallbackFade();
+        const startFloor = 0.22;
         if (ctx && mediaNodeAttached && bgmFadeGain) {
           const now = ctx.currentTime;
           bgmFadeGain.gain.cancelScheduledValues(now);
-          bgmFadeGain.gain.setValueAtTime(0.0001, now);
+          bgmFadeGain.gain.setValueAtTime(startFloor, now);
           bgmAudio.volume = 1.0;
         } else {
-          try { bgmAudio.volume = 0.005; } catch (_) {}
+          try { bgmAudio.volume = clamp(masterVolume * startFloor, 0, 1); } catch (_) {}
         }
 
         const p = bgmAudio.play();
@@ -2717,9 +2727,9 @@
               if (ac.state !== "running") ac.resume().catch(() => {});
               const t0 = ac.currentTime;
               bgmFadeGain.gain.cancelScheduledValues(t0);
-              bgmFadeGain.gain.setValueAtTime(0.0001, t0);
+              bgmFadeGain.gain.setValueAtTime(startFloor, t0);
               bgmFadeGain.gain.linearRampToValueAtTime(1.0, t0 + fadeMs / 1000);
-              applyMasterGain(0.03);
+              applyMasterGain(0.02);
             } else {
               const t0 = performance.now();
               const step = (now) => {
@@ -2728,7 +2738,7 @@
                   return;
                 }
                 const k = clamp((now - t0) / fadeMs, 0, 1);
-                const eased = 1 - Math.pow(1 - k, 2.2);
+                const eased = startFloor + (1 - startFloor) * (1 - Math.pow(1 - k, 2.2));
                 try { bgmAudio.volume = clamp(masterVolume * eased, 0, 1); } catch (_) {}
                 if (k < 1) fadeRaf = requestAnimationFrame(step);
                 else fadeRaf = null;
@@ -2756,9 +2766,9 @@
           if (!bgmAudio.paused) bgmAudio.pause();
           playing = false;
         } else {
-          if (masterVolume <= 0.01) masterVolume = 0.82;
+          if (masterVolume <= 0.01) masterVolume = 0.09;
           applyMasterGain(0.04);
-          if (opened) startBgm(900);
+          if (opened) startBgm(360);
         }
         syncUI();
       }
@@ -2845,29 +2855,43 @@
         }
       });
 
-      // iOS WeChat Bridge: silently preload ONLY before ENTER — NEVER auto-play!
-      document.addEventListener("WeixinJSBridgeReady", () => {
+      // iOS WeChat Bridge & Cover silent pre-buffer: warms audio decoder BEFORE ENTER — NEVER auto-plays!
+      function handleWeixinBridge() {
         if (!opened) {
-          assignSrc();
-          if (bgmAudio.readyState === 0 && bgmAudio.networkState !== 2) {
-            try { bgmAudio.load(); } catch (_) {}
-          }
+          try {
+            if (window.WeixinJSBridge && typeof window.WeixinJSBridge.invoke === "function") {
+              window.WeixinJSBridge.invoke("getNetworkType", {}, () => {
+                if (!opened && bgmAudio.readyState < 2) {
+                  try { bgmAudio.load(); } catch (_) {}
+                }
+              });
+            }
+          } catch (_) {}
+          warmPreload();
           return;
         }
         if (!muted && masterVolume > 0.001 && bgmAudio.paused) {
-          startBgm(1200);
+          startBgm(340);
         }
-      }, false);
+      }
+      if (typeof window.WeixinJSBridge !== "undefined") {
+        handleWeixinBridge();
+      } else {
+        document.addEventListener("WeixinJSBridgeReady", handleWeixinBridge, false);
+      }
+      // Also silently buffer opening frames on load (blocked by strict !opened gate from ever playing)
+      setTimeout(warmPreload, 120);
 
       return {
         onEnter() {
           if (opened) return;
           opened = true;
-          startBgm(1800);
+          startBgm(320);
         },
+        warmPreload,
         ensurePlayingOnGesture() {
           if (opened && !muted && masterVolume > 0.001 && bgmAudio.paused) {
-            startBgm(900);
+            startBgm(320);
           }
         },
         toggleMute() { setMuted(!muted); },
@@ -6026,13 +6050,13 @@
         vec2 d = (p - orb.xy) / max(1.0, orb.z);
         d = rotate(0.53) * d; d.y *= 1.34;
         vec3 blue = vec3(0.05, 0.30, 0.82), gold = vec3(1.0, 0.64, 0.26);
-        vec3 halo = (blue * 0.26 + vec3(0.045, 0.032, 0.022)) * exp(-dot(d, d) * 1.75);
+        vec3 halo = (blue * 0.16 + vec3(0.028, 0.020, 0.014)) * exp(-dot(d, d) * 2.05);
         vec2 t = (p - tree.xy) / max(1.0, tree.z);
         float y = (p.y - tree.y) / max(1.0, tree.w);
-        float core = exp(-abs(y - 1.0) * 32.0);
+        float core = exp(-abs(y - 1.0) * 36.0);
         float starSplash = (starBurst.x > 0.75 && starBurst.x < 2.2) ? exp(-pow((starBurst.x - 1.25) / 0.38, 2.0)) * starBurst.y : 0.0;
-        vec3 haze = blue * (0.16 * exp(-t.x * t.x * 2.4 - pow(abs(y - 0.55) * 2.0, 4.0)) + 0.22 * core * exp(-abs(t.x)));
-        haze += gold * ((0.24 + starSplash * 0.36) * core * exp(-abs(t.x) * 3.6));
+        vec3 haze = blue * (0.105 * exp(-t.x * t.x * 2.7 - pow(abs(y - 0.55) * 2.0, 4.0)) + 0.16 * core * exp(-abs(t.x)));
+        haze += gold * ((0.20 + starSplash * 0.36) * core * exp(-abs(t.x) * 3.8));
         c += mix(halo, haze, m) * (1.0 - f);
         c += blue * 0.12 * f * exp(-abs(length((p - view * 0.5) / min(view.x, view.y)) - 0.55) * 12.0);
         color = vec4(c, 1.0);
@@ -6209,14 +6233,15 @@
         light *= 0.86 + 0.28 * wave + sparkle * (3.6 - 0.6 * morph) + wind * 1.45;
         light += wind * 0.16;
         float hot = pow(s, 24.0);
-        float size = (0.88 + 0.74 * q + hot * 1.75 + 0.25 * depth) * (0.92 + 0.14 * wind);
+        // Lean crisp crystal-pinpoint diameters so 3x Retina OLED renders sharp diamond dust, never soft fog!
+        float size = (0.72 + 0.60 * q + hot * 1.52 + 0.20 * depth) * (0.92 + 0.14 * wind);
         // Dazzling needle-point diamond glints on Cover Nebula + crisp stars on Tree
         float glintThresh = mix(0.980, 0.990, morph);
         float glint = step(glintThresh, s) * max(sparkle * mix(1.85, 1.48, morph), smoothstep(0.92, 1.0, q) * mix(0.84, 0.68, morph)) * (0.72 + 0.36 * wave);
-        if (glint > 0.04) size = (10.5 + glint * 16.5) * (1.0 - f * 0.38);
+        if (glint > 0.04) size = (9.6 + glint * 15.2) * (1.0 - f * 0.38);
         shape = vec2(glint > 0.04 ? glint : 0.0, size);
         tint = ice(heat) * light;
-        if (hot > 0.45) tint += vec3(0.42) * hot * (1.0 - 0.81 * f) * mix(0.75, 1.0, morph);
+        if (hot > 0.45) tint += vec3(0.46) * hot * (1.0 - 0.81 * f) * mix(0.75, 1.0, morph);
 
         // Feather loose dust ONLY on still cover (disable immediately on ENTER so blow-out fills the whole screen!)
         if (age < 0.02) {
@@ -6224,7 +6249,8 @@
           tint *= 1.0 - smoothstep(0.76, 1.0, max(margin.x, margin.y));
         }
         gl_Position = screen(p);
-        gl_PointSize = max(1.0, size * orb.w);
+        float dustScale = glint > 0.04 ? orb.w : mix(orb.w, pow(orb.w, 0.80), 0.45);
+        gl_PointSize = max(1.15, size * dustScale);
       }`;
 
       const grainFS = common + `
@@ -6234,10 +6260,12 @@
       void main(){
         vec2 p = gl_PointCoord * 2.0 - 1.0;
         float r = dot(p, p);
-        float light = max(0.0, 1.0 - r); light *= light;
+        float core = max(0.0, 1.0 - r);
+        // Razor-sharp diamond pinpoint center + minimal aura skirt (eliminates soft milky blur on 3x OLED)
+        float light = pow(core, 3.6) * 1.72 + pow(core, 2.0) * 0.12;
         if (shape.x > 0.0) {
           vec2 d = abs(p) * shape.y;
-          light = exp(-dot(d, d) * 0.35) * 2.5 + exp(-min(d.x, d.y) * 1.72 - length(d) * 0.17) * shape.x * 3.6;
+          light = exp(-dot(d, d) * 0.62) * 2.95 + exp(-min(d.x, d.y) * 2.30 - length(d) * 0.20) * shape.x * 3.95;
         }
         color = vec4(tint * light, 1.0);
       }`;
@@ -6392,8 +6420,8 @@
           float scale = lens.y == 2.0 ? 1.8 : 0.64;
           float spike = exp(-minor / (0.19 + scale * 0.78 * exp(-r * 8.0)) - r * 3.6);
           float rays = exp(-abs(p.x - p.y) * lens.x * 0.56 - r * 8.0);
-          value = exp(-d * d / (scale * scale)) * 3.0 + (spike * 1.62 + rays * 0.42 + exp(-5.2 * r) * 0.34) * max(0.0, 1.0 - r * r);
-          if (lens.y == 2.0) value += 0.64 * exp(-d * 0.19);
+          value = exp(-d * d / (scale * scale)) * 3.15 + (spike * 1.75 + rays * 0.46 + exp(-6.2 * r) * 0.26) * max(0.0, 1.0 - r * r);
+          if (lens.y == 2.0) value += 0.42 * exp(-d * 0.28);
         }
         color = vec4(tint * value, 1.0);
       }`;
@@ -6620,7 +6648,11 @@
       function resize(layout) {
         ensureInit();
         w = layout.W; h = layout.H;
-        dpr = min(2.5, max(1.5, window.devicePixelRatio || 1), sqrt(2350000 / max(1, w * h)));
+        const rawDpr = window.devicePixelRatio || 1;
+        // Native exact Retina DPR (up to 3x on iPhone OLED!) on phones so Metal never stretches a fractional 2.42x buffer!
+        dpr = (w * h <= 520000)
+          ? min(3, max(1.5, rawDpr))
+          : min(2.5, max(1.5, rawDpr), sqrt(3600000 / max(1, w * h)));
         const nw = max(2, Math.round(w * dpr)), nh = max(2, Math.round(h * dpr));
         if (canvas.width !== nw || canvas.height !== nh) {
           canvas.width = nw; canvas.height = nh;
@@ -7012,11 +7044,12 @@
       }
     }
 
-    // Cover switcher tabs (NEVER triggers audio!)
+    // Cover switcher tabs (NEVER triggers audio — only silently warms preload buffer!)
     coverTabs.forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (state.introOpened) return;
+        AudioEngine.warmPreload();
         setGallery(btn.dataset.gallery);
       });
     });
