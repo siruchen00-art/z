@@ -823,10 +823,29 @@
     }
 
     #switcherCaret {
-      font-size: 9px;
-      opacity: 0.62;
-      margin-left: 1px;
-      transition: transform 0.28s var(--ease);
+      width: 13px;
+      height: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.64;
+      margin-left: -1px;
+      flex-shrink: 0;
+      transition: transform 0.28s var(--ease), opacity 0.22s ease;
+    }
+    #switcherCaret svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #hallSwitcherBtn:hover #switcherCaret,
+    #switcherWrap.open #switcherCaret {
+      opacity: 0.92;
     }
 
     #switcherWrap.open #switcherCaret {
@@ -913,6 +932,42 @@
     .hall-option[aria-selected="true"] .hall-opt-dot {
       opacity: 1;
       transform: scale(1);
+    }
+
+    .hall-divider {
+      height: 1px;
+      margin: 4px 12px;
+      background: var(--hairline);
+      opacity: 0.72;
+    }
+
+    .hall-option-cover {
+      color: var(--text-soft);
+      opacity: 0.84;
+    }
+    .hall-option-cover:hover {
+      opacity: 1;
+    }
+    .hall-cover-arrow {
+      width: 13px;
+      height: 13px;
+      margin-left: -4px;
+      margin-right: -4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+    .hall-cover-arrow svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .hall-opt-code {
@@ -2136,7 +2191,7 @@
       <button id="hallSwitcherBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="切换展厅风格">
         <span id="switcherIcon" aria-hidden="true"></span>
         <span id="switcherLabel">MATRIX</span>
-        <span id="switcherCaret" aria-hidden="true">▾</span>
+        <span id="switcherCaret" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></span>
       </button>
       <div id="hallDropdown" role="listbox" aria-label="展厅列表">
         <button class="hall-option" type="button" role="option" data-gallery="01" aria-selected="true" style="--opt-dot:#38e890">
@@ -2150,6 +2205,10 @@
         </button>
         <button class="hall-option" type="button" role="option" data-gallery="04" aria-selected="false" style="--opt-dot:#ffe1aa">
           <span class="hall-opt-dot" aria-hidden="true"></span><span>COSMOS</span>
+        </button>
+        <div class="hall-divider" role="separator" aria-hidden="true"></div>
+        <button id="coverReturnBtn" class="hall-option hall-option-cover" type="button" aria-label="返回封面">
+          <span class="hall-cover-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M20 19v-6a4 4 0 0 0-4-4H4"/></svg></span><span>COVER</span>
         </button>
       </div>
     </div>
@@ -2446,7 +2505,8 @@
     const switcherIcon = $("switcherIcon");
     const switcherLabel = $("switcherLabel");
     const hallDropdown = $("hallDropdown");
-    const hallOptions = Array.from(document.querySelectorAll(".hall-option"));
+    const hallOptions = Array.from(document.querySelectorAll(".hall-option[data-gallery]"));
+    const coverReturnBtn = $("coverReturnBtn");
 
     const audioControlWrap = $("audioControlWrap");
     const musicBtn = $("musicBtn");
@@ -2882,12 +2942,61 @@
       // Also silently buffer opening frames on load (blocked by strict !opened gate from ever playing)
       setTimeout(warmPreload, 120);
 
+      function pauseForCover() {
+        opened = false;
+        const seq = ++playSeq;
+        playInFlight = false;
+        cancelFallbackFade();
+        // Preserve `muted`, `masterVolume`, and `bgmAudio.currentTime` cleanly!
+        if (!bgmAudio.paused) {
+          const fadeOutMs = 260;
+          if (ac && mediaNodeAttached && bgmFadeGain) {
+            const now = ac.currentTime;
+            try {
+              bgmFadeGain.gain.cancelScheduledValues(now);
+              bgmFadeGain.gain.setValueAtTime(Math.max(0.0001, bgmFadeGain.gain.value), now);
+              bgmFadeGain.gain.linearRampToValueAtTime(0.0001, now + fadeOutMs / 1000);
+            } catch (_) {}
+            setTimeout(() => {
+              if (!opened && seq === playSeq && !bgmAudio.paused) {
+                bgmAudio.pause();
+                playing = false;
+                syncUI();
+              }
+            }, fadeOutMs + 20);
+          } else {
+            const startVol = bgmAudio.volume;
+            const t0 = performance.now();
+            const step = (now) => {
+              if (opened || seq !== playSeq || bgmAudio.paused) {
+                fadeRaf = null;
+                return;
+              }
+              const k = clamp((now - t0) / fadeOutMs, 0, 1);
+              try { bgmAudio.volume = clamp(startVol * (1 - k), 0, 1); } catch (_) {}
+              if (k < 1) {
+                fadeRaf = requestAnimationFrame(step);
+              } else {
+                fadeRaf = null;
+                if (!opened && seq === playSeq) bgmAudio.pause();
+                playing = false;
+                syncUI();
+              }
+            };
+            fadeRaf = requestAnimationFrame(step);
+          }
+        }
+        playing = false;
+        syncUI();
+      }
+
       return {
         onEnter() {
           if (opened) return;
           opened = true;
           startBgm(320);
         },
+        pauseForCover,
         warmPreload,
         ensurePlayingOnGesture() {
           if (opened && !muted && masterVolume > 0.001 && bgmAudio.paused) {
@@ -4514,7 +4623,11 @@
         ensureInit();
         resize(state.layout);
         rotY = state.sharedSpin;
-        if (state.introOpened && fromSwitch) {
+        if (!state.introOpened) {
+          hallMix = 0.0;
+          hallElapsed = 0;
+          dofMix = 0.0;
+        } else if (fromSwitch) {
           hallMix = 1.0;
           hallElapsed = 3.2;
           dofMix = state.overlay ? 1.0 : 0.0;
@@ -4531,6 +4644,20 @@
         velY = 0.44;
         bullets.length = 0; dissolveGlyphs.length = 0;
         updateQuietZones();
+      }
+
+      function returnToCover() {
+        hallMix = 0.0;
+        hallElapsed = 0;
+        dofMix = 0.0;
+        transitionFlash = 0;
+        starCascade = 0;
+        scanActive = false; scanProgress = 0; scanY = 1.25; scanStrength = 0; rainSurge = 0;
+        burstSparks.length = 0; bullets.length = 0; dissolveGlyphs.length = 0;
+        syncTokens();
+        requestAnimationFrame(() => {
+          if (state.gallery === "01" && !state.introOpened) updateQuietZones();
+        });
       }
 
       function reset(isActive = true) {
@@ -4954,7 +5081,7 @@
       }
 
       return {
-        resize, activate, enter, reset, celebrate, syncTokens,
+        resize, activate, enter, returnToCover, reset, celebrate, syncTokens,
         onPointerDown, onPointerHover, onPointerDrag, onPointerTap,
         render,
         getStarHitPos() { return { ...starHitPos }; }
@@ -5779,6 +5906,21 @@
         resize(state.layout);
       }
 
+      function returnToCover() {
+        entered = false;
+        enterStart = -10;
+        regrowStart = -10;
+        originDay = goalDay;
+        reveal = false;
+        opening = gapFrom = 0;
+        gapAt = -10;
+        swells.length = 0;
+        starCascadeAt = -10;
+        body.classList.remove("asc-growing");
+        resize(state.layout);
+        syncTokens();
+      }
+
       function setOverlay(open) {
         gapFrom = opening;
         gapAt = clockNow();
@@ -5906,7 +6048,7 @@
       }
 
       return {
-        resize, activate, enter, setOverlay, reset, celebrate, syncTokens, setMode,
+        resize, activate, enter, returnToCover, setOverlay, reset, celebrate, syncTokens, setMode,
         onPointerDown, onPointerHover, onPointerDrag, onPointerTap,
         render,
         getStarHitPos() { return { ...starHitPos }; }
@@ -6696,6 +6838,23 @@
         enterAt = t;
       }
 
+      function returnToCover() {
+        enterAt = -100;
+        fest = -100;
+        resetAt = -100;
+        starBurstAt = -100;
+        starBurstAmp = 0;
+        emerging = -1;
+        aperture = 0;
+        waves.length = 0;
+        force = 0;
+        isSwiping = false;
+        releasedAt = -100;
+        retention = 0;
+        prevEnvelope = 0;
+        syncTokens();
+      }
+
       function reset(isActive = true) {
         emerging = -1; fest = -100; orbitTime = 0; waves.length = 0;
         starBurstAt = -100; starBurstAmp = 0;
@@ -6949,7 +7108,7 @@
       }
 
       return {
-        resize, activate, enter, reset, celebrate, syncTokens,
+        resize, activate, enter, returnToCover, reset, celebrate, syncTokens,
         onPointerDown, onPointerHover, onPointerDrag, onPointerRelease, onPointerTap,
         render,
         getStarHitPos() { return { ...starHitPos }; }
@@ -7072,6 +7231,44 @@
         setDropdownOpen(false);
       });
     });
+
+    function returnToCover() {
+      if (!state.introOpened) return;
+      setDropdownOpen(false);
+      setVolumeOpen(false);
+      if (state.overlay) closeOverlay(true);
+
+      state.introOpened = false;
+      setHallReady(false);
+      body.classList.remove("entered", "asc-growing");
+      body.classList.add("is-cover");
+      coverEl.inert = false;
+
+      const g = GALLERIES[state.gallery];
+      if (themeMeta) themeMeta.content = g.coverTheme;
+
+      // Smoothly fade out & pause BGM (preserving exact mute preference, volume, and playback position!)
+      AudioEngine.pauseForCover();
+
+      state.layout = getStageLayout(window.innerWidth, window.innerHeight);
+      matrixEngine.returnToCover();
+      asciiEngine.returnToCover();
+      particleEngine.returnToCover();
+      syncAllTokens();
+
+      if (state.gallery === "01") {
+        startMatrixCoverTypewriter();
+      } else {
+        cancelCoverTypewriter();
+      }
+    }
+
+    if (coverReturnBtn) {
+      coverReturnBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        returnToCover();
+      });
+    }
 
     // Top-right Audio Waveform & Clean Hairline Volume Popover
     let volHoverTimer = null;
